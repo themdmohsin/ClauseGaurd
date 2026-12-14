@@ -1,4 +1,5 @@
 import { z } from "zod/v4";
+import { locateQuote as locateShared } from "../shared/normalize.ts";
 export const MAX_CHARACTERS = 60_000;
 export const MAX_PAGES = 30;
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -20,6 +21,9 @@ export const findingSchema = z.object({
   title: z.string().min(1).max(150), severity: z.enum(["high", "medium", "low"]),
   category: z.string().min(1).max(100), quote: z.string().min(15).max(2000), page: z.number().int().positive(),
   explanation: z.string().min(1).max(1800), implication: z.string().min(1).max(1800), question: z.string().min(1).max(700),
+  span: z.object({start:z.number().int().nonnegative(),end:z.number().int().nonnegative()}).nullable().optional(),
+  source:z.enum(["ai","integrity_scan"]).optional(),
+  confidence:z.object({agree:z.number().int().positive(),total:z.number().int().positive(),label:z.enum(["single","consistent","mostly","uncertain"])}).optional(),
 });
 export const reportSchema = z.object({
   documentType: z.string().min(1).max(150), summary: z.string().min(1).max(2500),
@@ -38,26 +42,15 @@ export function attentionLevel(findings: Finding[]) {
   return findings.length ? "Low" : "No flags";
 }
 export function locateQuote(text: string, quote: string): [number, number] | null {
-  const normalized = (value: string) => {
-    let output = "";
-    const indices: number[] = [];
-    for (let i = 0; i < value.length; i++) {
-      if (/\s/.test(value[i])) { if (output.endsWith(" ")) continue; output += " "; }
-      else output += value[i];
-      indices.push(i);
-    }
-    return { output, indices };
-  };
-  const source = normalized(text), target = normalized(quote).output.trim();
-  if (!target) return null;
-  const start = source.output.indexOf(target);
-  return start < 0 ? null : [source.indices[start], source.indices[start + target.length - 1] + 1];
+  const range=locateShared(text,quote);
+  return range?[range.start,range.end]:null;
 }
 export function verifyReport(report: Report, pages: Page[]) {
   const warnings: string[] = [];
   const findings = report.findings.filter(finding => {
     const page = pages.find(p => p.number === finding.page);
-    if (page && locateQuote(page.text, finding.quote)) return true;
+    const range=page?locateShared(page.text,finding.quote):null;
+    if(page&&range){const offset=pages.slice(0,pages.indexOf(page)).reduce((n,p)=>n+p.text.length+2,0);finding.span={start:offset+range.start,end:offset+range.end};return true;}
     warnings.push(`A finding ("${finding.title}") was omitted because its quotation could not be verified on the cited page. Review the original agreement.`);
     return false;
   });

@@ -25,3 +25,7 @@
 ## Phase 0
 
 Recon complete. Application source unchanged; original checks recorded in `work/phase-0-checks.log`.
+
+## Phase 1
+Shared pure TypeScript library, global sanitized spans, compatible tuple wrapper and terms maths added. Quote matching prefers exact punctuation before stripping wrapping quotes; UTF-16 mapping handles emoji. Unquoted non-null AI terms are also rejected. Existing case-sensitive test updated for the specified case-tolerant matching. Node runner retained; 22 tests, typecheck and build pass. tsx and pdf-lib are development-only. No UI/chart dependencies added.
+

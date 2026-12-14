@@ -21,7 +21,7 @@ test("quote matching tolerates extraction whitespace and maps to original offset
   const location = locateQuote(text, "The Client may withhold payment.");
   assert.ok(location);
   assert.equal(text.slice(...location), "The  Client\nmay withhold\t payment.");
-  assert.equal(locateQuote(text, "the client may withhold payment."), null);
+  assert.deepEqual(locateQuote(text, "the client may withhold payment."), location);
 });
 const request = { pages: DEMO_PAGES, documentName: "Sample", agreementType: "Freelance", jurisdiction: "", perspective: "Freelancer", consent: true };
 test("requests require consent and reject incomplete or oversized content", () => {
