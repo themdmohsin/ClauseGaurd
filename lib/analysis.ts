@@ -13,6 +13,7 @@ export const requestSchema = z.object({
   jurisdiction: z.string().trim().max(100),
   perspective: z.enum(["Individual signing", "Tenant", "Freelancer", "Employee", "Customer"]),
   consent: z.literal(true),
+  temperature:z.number().transform(n=>Math.max(0,Math.min(1,n))).optional(),
   integrity:z.object({hiddenSegments:z.array(z.object({id:z.string().max(20),page:z.number().int().positive(),reasons:z.array(z.string().max(40)).max(3),text:z.string().max(1200)})).max(30),injectionSignals:z.array(z.string().max(400)).max(30)}).refine(v=>JSON.stringify(v).length<=3000,'The integrity report is too large.').optional(),
 }).superRefine((value, ctx) => {
   const length = value.pages.reduce((total, page) => total + page.text.length, 0);
@@ -38,7 +39,7 @@ export type Finding = z.infer<typeof findingSchema>;
 export type Report = z.infer<typeof reportSchema>;
 export type AnalysisRequest = z.infer<typeof requestSchema>;
 export type InjectionAttempt={quote:string;why:string;span:{start:number;end:number}};
-export type AnalysisResult = { report: Omit<Report,'injection_attempts'> & {injection_attempts?:Report['injection_attempts']}; mode: "demo" | "live"; model: string; promptVersion: string; warnings: string[];injectionAttempts?:InjectionAttempt[] };
+export type AnalysisResult = { report: Omit<Report,'injection_attempts'> & {injection_attempts?:Report['injection_attempts']}; mode: "demo" | "live"; model: string; promptVersion: string; warnings: string[];injectionAttempts?:InjectionAttempt[];reviewPasses?:number;requestedPasses?:number };
 export const resultSchema = z.object({ report: reportSchema, mode: z.enum(["demo", "live"]), model: z.string(), promptVersion: z.string(), warnings: z.array(z.string()),injectionAttempts:z.array(z.object({quote:z.string(),why:z.string(),span:z.object({start:z.number(),end:z.number()})})).optional().default([]) });
 export const modelReportSchema=reportSchema.extend({findings:z.array(findingSchema.omit({source:true,confidence:true,span:true})).max(20)});
 export function attentionLevel(findings: Finding[]) {

@@ -5,7 +5,7 @@ import { requestSchema, modelReportSchema, verifyReport, PROMPT_VERSION } from "
 import { runtimeValue } from "@/lib/runtime";
 // Best-effort per-isolate budget protection. Keep owner-private until distributed limits are added.
 const attempts = new Map<string, number[]>();
-const busy = new Set<string>();
+const busy = new Map<string,number>();
 const json = (body: unknown, status = 200, extra: Record<string, string> = {}) => Response.json(body, { status, headers: { "Cache-Control": "no-store", ...extra } });
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
@@ -36,13 +36,13 @@ export async function POST(request: Request) {
   const now = Date.now();
   if (attempts.size > 500) for (const [key, times] of attempts) if (times.every(t => t < now - 3_600_000)) attempts.delete(key);
   const recent = (attempts.get(identity) ?? []).filter(t => t > now - 3_600_000);
-  if (recent.length >= 10 || busy.has(identity)) return json({ error: "Please wait before another review. Up to 10 attempts per hour are available on this server." }, 429, { "Retry-After": "60" });
-  attempts.set(identity, [...recent, now]); busy.add(identity);
+  if (recent.length >= 30 || (busy.get(identity)??0)>=5) return json({ error: "Please wait before another review. Up to 30 passes per hour and five at a time are available on this server." }, 429, { "Retry-After": "60" });
+  attempts.set(identity, [...recent, now]); busy.set(identity,(busy.get(identity)??0)+1);
   const model = runtimeValue("ANTHROPIC_MODEL") || "claude-sonnet-4-6";
   try {
     const client = new Anthropic({ apiKey, timeout: 90_000, maxRetries: 0 });
     const prompt=buildAnalysisRequest({documentText:parsed.data.pages.map(p=>p.text).join("\n\n"),pages:parsed.data.pages,integrity:parsed.data.integrity,context:{agreementType:parsed.data.agreementType,jurisdiction:parsed.data.jurisdiction||"Not specified",perspective:parsed.data.perspective}});
-    const message = await client.messages.create({ model, max_tokens: 10000, system: prompt.system,
+    const message = await client.messages.create({ model, max_tokens: 10000, system: prompt.system,...(parsed.data.temperature!==undefined?{temperature:parsed.data.temperature}:{}),
       messages: [{ role: "user", content: prompt.user }],
       output_config: { format: zodOutputFormat(modelReportSchema) },
     });
@@ -56,5 +56,5 @@ export async function POST(request: Request) {
     if (error instanceof Anthropic.RateLimitError) return json({ error: "Claude's usage limit has been reached. Please try again later." }, 429);
     if (error instanceof Anthropic.APIConnectionTimeoutError) return json({ error: "The review timed out. Try again with a shorter document." }, 504);
     return json({ error: "The analysis could not be completed or verified. Please retry. Your agreement has not been saved by ClauseGuard." }, 502);
-  } finally { busy.delete(identity); }
+  } finally { const count=(busy.get(identity)??1)-1;if(count>0)busy.set(identity,count);else busy.delete(identity); }
 }

@@ -37,3 +37,7 @@ Local rendered-page integrity scan, sanitised PDF/TXT/paste/OCR state, Unicode r
 ## Phase 3
 Original analysis system prompt moved unchanged to shared/prompts/base.ts; builder preserves the legacy JSON turn when added defences are disabled. Fresh nonce tags, security rules and reminders used in analysis/chat/revision. Metadata is also explicitly untrusted. Source-verified injection attempts and banner added; integrity metadata bounded to 3000 characters. Model response schema excludes UI-only provenance/confidence. Prompt builder unit tests replace sensitive worker logging. Typecheck, 26 tests and build pass.
 
+
+## Phase 4
+Parallel 1/3/5 passes, clamped temperature, progress and partial-failure handling added. Merge uses source overlap/category and successful-pass denominator; local integrity findings appear first without model confidence. Optional badges and hide-uncertain control added. Raised per-isolate analysis allowance from one concurrent/10 hourly to five concurrent/30 hourly to support requested multi-pass reviews; these remain best-effort limits. Typecheck, 28 tests and build pass. Zenodo dataset metadata request returned HTTP 403; no benchmark results fabricated.
+
