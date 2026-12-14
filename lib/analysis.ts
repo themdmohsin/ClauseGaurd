@@ -1,11 +1,12 @@
 import { z } from "zod/v4";
 import { locateQuote as locateShared } from "../shared/normalize.ts";
+import {scanInvisibleChars} from '../shared/invisible.ts';
 export {BASE_ANALYSIS_PROMPT as SYSTEM_PROMPT} from '../shared/prompts/base.ts';
 export const MAX_CHARACTERS = 60_000;
 export const MAX_PAGES = 30;
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 export const PROMPT_VERSION = "clauseguard-v1.1";
-export const pageSchema = z.object({ number: z.number().int().positive(), text: z.string().max(MAX_CHARACTERS) });
+export const pageSchema = z.object({ number: z.number().int().positive(), text: z.string().max(MAX_CHARACTERS).transform(text=>scanInvisibleChars(text).sanitized) });
 export const requestSchema = z.object({
   pages: z.array(pageSchema).min(1).max(MAX_PAGES),
   documentName: z.string().trim().min(1).max(180),

@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod/v4";
 import { runtimeValue } from "./runtime";
+import {DEFAULT_MODEL} from '../shared/model.ts';
 
 export const json=(body:unknown,status=200,extra:Record<string,string>={})=>Response.json(body,{status,headers:{"Cache-Control":"no-store",...extra}});
 const usage=new Map<string,number[]>();
@@ -26,7 +27,7 @@ export async function guardedAI<T>(request:Request,schema:z.ZodType<T>,run:(data
   const recent=(usage.get(identity)??[]).filter(t=>t>now-3600000);
   if(running.has(identity)||recent.length>=30)return json({error:"Please wait. Chat and revision tools allow one request at a time and up to 30 attempts per hour on this server."},429,{"Retry-After":"60"});
   usage.set(identity,[...recent,now]);running.add(identity);
-  try{return json(await run(parsed.data,new Anthropic({apiKey,timeout:90000,maxRetries:0}),runtimeValue("ANTHROPIC_MODEL")||"claude-sonnet-4-6"));}
+  try{return json(await run(parsed.data,new Anthropic({apiKey,timeout:90000,maxRetries:0}),runtimeValue("ANTHROPIC_MODEL")||DEFAULT_MODEL));}
   catch(error){
     if(error instanceof Anthropic.AuthenticationError)return json({error:"Claude rejected the server key. Ask the owner to check API access."},502);
     if(error instanceof Anthropic.RateLimitError)return json({error:"Claude's usage limit was reached. Try again later."},429);

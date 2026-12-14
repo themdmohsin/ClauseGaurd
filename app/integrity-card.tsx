@@ -16,6 +16,6 @@ export default function IntegrityCard({report,text}:{report:IntegrityReport;text
     {inv.flagged&&<div className="integrity-item"><strong>Hidden characters in the text</strong><p>{inv.zeroWidthCount} zero-width, {inv.bidiCount} direction-control, {inv.tagCount} tag characters. They were removed before analysis.</p>{inv.decodedTagMessages.map((m,i)=><p key={i}>They spell out: &quot;{m}&quot;</p>)}</div>}
     {report.scannedPages.length>0&&<p className="muted">Pages {report.scannedPages.join(', ')} are scanned images, so this check doesn&apos;t apply to them.</p>}
     {issues>0&&<details><summary>Why this matters</summary><p>Some documents hide text that people can&apos;t see but software can read. It can be used to slip in extra terms, or to tell AI review tools to ignore problems. ClauseGuard compares what&apos;s in the file with what&apos;s actually visible on each rendered page.</p></details>}
-    <details ref={viewer} open={open} onToggle={e=>setOpen(e.currentTarget.open)}><summary>View extracted text ({text.trim().split(/\s+/).length} words)</summary><pre className="integrity-text">{parts}</pre></details>
+    <details ref={viewer} open={open} onToggle={e=>setOpen(e.currentTarget.open)}><summary>View extracted text ({text.trim()?text.trim().split(/\s+/).length:0} words)</summary><pre className="integrity-text">{parts}</pre></details>
   </section>;
 }

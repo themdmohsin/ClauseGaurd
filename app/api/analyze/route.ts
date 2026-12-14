@@ -1,4 +1,5 @@
 import {buildAnalysisRequest} from "../../../shared/prompts/analysis.ts";
+import {DEFAULT_MODEL} from '../../../shared/model.ts';
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { requestSchema, modelReportSchema, verifyReport, PROMPT_VERSION } from "@/lib/analysis";
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
   const recent = (attempts.get(identity) ?? []).filter(t => t > now - 3_600_000);
   if (recent.length >= 30 || (busy.get(identity)??0)>=5) return json({ error: "Please wait before another review. Up to 30 passes per hour and five at a time are available on this server." }, 429, { "Retry-After": "60" });
   attempts.set(identity, [...recent, now]); busy.set(identity,(busy.get(identity)??0)+1);
-  const model = runtimeValue("ANTHROPIC_MODEL") || "claude-sonnet-4-6";
+  const model = runtimeValue("ANTHROPIC_MODEL") || DEFAULT_MODEL;
   try {
     const client = new Anthropic({ apiKey, timeout: 90_000, maxRetries: 0 });
     const prompt=buildAnalysisRequest({documentText:parsed.data.pages.map(p=>p.text).join("\n\n"),pages:parsed.data.pages,integrity:parsed.data.integrity,context:{agreementType:parsed.data.agreementType,jurisdiction:parsed.data.jurisdiction||"Not specified",perspective:parsed.data.perspective}});

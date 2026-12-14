@@ -25,7 +25,7 @@ Open the Local URL printed by the server. Choose **Try a sample agreement** to e
 
 ## Hosted Claude configuration
 
-The Site is owner-private. Configure `ANTHROPIC_API_KEY` using Sites runtime environment variables, then deploy a saved version to apply the environment revision. `.env` or `.dev.vars` files do not configure hosted secrets. An optional `ANTHROPIC_MODEL` selects the model. No secret is exposed through `/api/status`.
+Configure `ANTHROPIC_API_KEY` using Sites runtime environment variables, then deploy a saved version to apply the environment revision. `.env` or `.dev.vars` files do not configure hosted secrets. An optional `ANTHROPIC_MODEL` selects the model. No secret is exposed through `/api/status`.
 
 ## Checks
 
@@ -47,7 +47,7 @@ npm run build
 - `lib/extract-document.ts`: PDF text extraction and in-browser English OCR via Tesseract.js.
 - `tests/collaboration.test.ts`: source citation validation, overlap/ambiguity rejection, unchanged-text preservation, and context limits.
 
-The full extracted text is sent in one request, allowing cross-clause context within the first-version limits. No silent truncation or partial review is allowed. Missing information is separate from sourced findings. A quotation must match its cited page after whitespace normalization; otherwise the finding is omitted and a warning is shown. This verifies provenance, not the accuracy of the interpretation.
+The full extracted text is sent in each review pass (one, three or five requests), allowing cross-clause context within the first-version limits. No silent truncation or partial review is allowed. Missing information is separate from sourced findings. A quotation must match its cited page after whitespace normalization; otherwise the finding is omitted and a warning is shown. This verifies provenance, not the accuracy of the interpretation.
 
 ## Limits and data handling
 
@@ -78,5 +78,38 @@ Recognised pages must be reviewed and confirmed before analysis. Users can corre
 Representative evaluation across agreement types remains necessary. Track material risk recall, false positives on balanced terms, quotation accuracy, cross-clause reasoning, role sensitivity, revision fairness and resistance to embedded document instructions. Deterministic tests do not establish legal or model accuracy. Live smoke checks exercise original-document chat, verified clause revisions, and proposed-draft chat with fictional contracts; these checks do not constitute a legal audit.
 
 Official API references: https://platform.claude.com/docs/en/build-with-claude/structured-outputs and https://platform.claude.com/docs/en/about-claude/models/overview
-#   C l a u s e G a u r d  
- 
+# ClauseGaurd
+
+
+## What makes ClauseGuard different from asking a chatbot
+
+Pasting an agreement into a general AI chat gives one answer with little visibility into reliability or text hidden in the original PDF. ClauseGuard adds four capabilities to the review workflow:
+
+1. **Integrity check.** Rendered pages are compared with the text layer to flag white, covered, tiny or off-page text. Hidden Unicode characters are scanned and removed before analysis. Pattern signals and AI-noticed attempts are reported; nonce-delimited prompts instruct the model to treat document content as untrusted data. Detection is heuristic and can miss cases.
+2. **Review consistency.** Quick, Standard and Thorough run 1, 3 or 5 review passes. Source-overlap clusters show how many successful passes found each issue. Recurrence is not a calibrated probability; the evaluation harness checks whether it predicts correctness.
+3. **Reproducible evaluation.** The harness compares prompt variants with a raw-Claude baseline on lawyer-labelled CUAD clauses and tests an injection attack suite. The Evaluation page displays saved measurements. No benchmark accuracy or attack-resistance result is claimed before those runs are actually completed.
+4. **Deterministic numbers.** Claude extracts sourced payment and termination terms. Code calculates cancellation payments, late fees and liability scenarios, with editable inputs and reset. Matching a source quote does not prove its numerical interpretation is correct.
+
+## Six-step flow
+
+1. Add agreement: PDF, scanned PDF, TXT or pasted text; local hidden-text and invisible-character checks. Correct OCR text before analysis.
+2. Find risks: consented multi-pass analysis, source quotations, recurrence badges and injection warnings. Hidden-file findings are labelled separately from AI findings.
+3. Run the numbers: first opening extracts terms once; Re-read terms refreshes them. Inputs are editable and scenarios recompute locally; Skip this step and Continue lead to chat.
+4. Ask questions: separate original/draft context and verified citations.
+5. Review changes: select issues, request balanced proposals and choose accepted replacements (up to 20 selected issues per request).
+6. Proposed agreement: deterministic composition, editable text, change summary and print/Save PDF. Unselected risks can remain.
+
+## Upgrade scripts and routes
+
+```powershell
+npm run make:samples
+npm run eval:detect -- --dry-run
+npm run eval:inject -- --dry-run
+npm run eval:report
+```
+
+`/dev/integrity-test` checks the six generated fictional samples locally and offers a results download. `/evaluation` reads `public/eval-results.json`; without genuine saved results it displays an empty state. Follow [eval/README.md](eval/README.md) to install the CUAD data and run the optional paid benchmark. Explicit `--yes` is required for API scripts; `--dry-run` always prevents API calls. Dataset/cache and local credentials are ignored by Git.
+
+The shared default model remains `claude-sonnet-4-6`. Multi-pass runs send the document 3 or 5 times and incur corresponding provider usage. Per-worker analysis limits permit up to 5 concurrent passes and 30 attempts/hour; chat, terms and drafting share a separate best-effort budget. These are not durable distributed quotas. There is no persistent document history or new authentication system in this upgrade.
+
+`npm run test:api` runs the real API handlers against an in-process stub provider, with real network disabled, plus server-render checks for saved evaluation results. These integration tests do not establish live Claude availability or model accuracy. The development-only loader and synthetic provider live in tests/support and are not imported by the application.

@@ -22,6 +22,38 @@
 - Hosted source write credential returned `project_not_found` on 14 Dec 2026 despite public metadata being readable. Continue the authorized upgrade in the existing local checkout; retry hosted access after verification. Keep the existing Site identity.
 - Evaluation results must be generated from real runs. Until then the results page displays its empty state, and benchmark claims remain explicitly unmeasured.
 
+## Phase 9 and final acceptance (14 Dec 2026)
+
+Evaluation page, accessible tables, recurrence bars, measured-data validation, honest empty state and documentation added. README claims were adjusted from the proposed copy so they do not imply an unperformed benchmark. Default model constant is shared by worker and harness without changing its value. Final review also separated upload/paste integrity state, applied sanitising to direct API requests, required the complete terms-response shape and bounded editable days/rates. A new review resets stepper scrolling.
+
+### Verification
+
+| Acceptance item | Outcome and evidence |
+|---|---|
+| Typecheck, tests, build | PASS: 36 unit/regression tests; 7 in-process integration/render tests; production build. Logs: `work/phase-final-checks.log`. |
+| Original PDF/TXT/paste/scanned flow | PARTIAL: actual browser PDF/TXT extraction, source highlighting and original illustrative chat/revision/draft flow passed. Real API flow and newly rechecked scanned-file path await working credentials/browser permissions. |
+| White-text injection | PASS for real browser Step 1: one hidden item, instruction pill and working source highlight. Step 2 model behaviour is unmeasured; prompt/attempt verification is covered by offline tests. |
+| Tiny-print clause | PASS in real browser detector; 2 pt reason and integration-finding construction are implemented. Model-driven downstream revision walkthrough remains unverified. |
+| Off-page / covered / clean PDF | PASS in actual six-sample browser run, after the display-list correction. |
+| Invisible Unicode text | PASS: decoded message shown; browser DOM read confirmed no suspicious code points remained in the document viewer. |
+| Scanned PDF with invisible OCR layer | NOT RUN as a new end-to-end fixture; image pages using only invisible text rendering are explicitly excluded by scanner. Do not infer a benchmark from this implementation rule. |
+| Standard / Quick review counts | PASS in controlled integration: three concurrent real handlers + SDK serialization and merge produced 3/3 labels; unit tests cover single-pass label. Browser live-model badge walkthrough is pending. |
+| Numbers sample and scenario arithmetic | PASS in real route-handler integration with a clearly stubbed provider: 120000, 3 milestones, 90 days, rate 0, unlimited liability, IP signing. First milestone / 30000 paid -> 0 more. Shared maths tests cover all fee/cap branches. This is not live model-extraction evidence. |
+| Edited / Reset / live scenario controls | Implemented and typechecked; full browser input walkthrough pending because local key is rejected and isolated preview origin was declined. |
+| Chat / revision nonce boundaries | PASS: unit and handler integration tests; no sensitive worker logging used. |
+| `/dev/integrity-test` | PASS: 6/6 observed in browser. Download permission was declined by automatic browser approval; results export was not recreated through another mechanism. |
+| Dry-run plan and cost | PASS; API guard test proves calls require --yes. No paid benchmark run. Dataset endpoint returned 403. |
+| Evaluation absent / present data | PASS absent-state browser check. Present-data sections, zero-eligible ASR handling and fixture warning verified by server-render integration tests, not a populated-results browser screenshot. No fake `public/eval-results.json` exists. |
+| Frontend secrets | PASS: no `sk-ant` string in dist/client; exact local credential absent from all 102 generated build files. Credentials, datasets and caches remain ignored. |
+| Publication | BLOCKED: current Sites connection lists zero owned/editable Sites; original project metadata is public-readable but write-credential requests return project_not_found. Original public deployment was not changed. |
+
+### Remaining external requirements
+
+- Working local Claude key for real-provider analysis, term extraction, chat and revision validation; current `.dev.vars` key returned HTTP 401 in a minimal probe.
+- Edit access to the original ClauseGuard Site through the correct connected owner/editor account for publication.
+- CUAD data and an explicitly authorised paid run to produce actual performance measurements. The Evaluation page correctly shows no results meanwhile.
+- Browser approval rejected the detector-results download and access to the separate isolated localhost test origin. No alternate browser surface or indirect export was used to bypass either rejection. API tests instead ran wholly in process with all real network disabled.
+
 ## Phase 0
 
 Recon complete. Application source unchanged; original checks recorded in `work/phase-0-checks.log`.

@@ -19,7 +19,8 @@
     "make:samples": "tsx scripts/make-test-pdfs.ts",
     "eval:detect": "tsx eval/run-detection.ts",
     "eval:inject": "tsx eval/run-injection.ts",
-    "eval:report": "tsx eval/report.ts"
+    "eval:report": "tsx eval/report.ts",
+    "test:api": "node --import tsx --loader ./tests/support/cloudflare-loader.mjs --test tests/*.integration.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.14.0",
