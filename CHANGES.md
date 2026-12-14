@@ -45,3 +45,7 @@ Parallel 1/3/5 passes, clamped temperature, progress and partial-failure handlin
 ## Phase 5
 Added extract_terms route with existing consent, bounds, rate/error guards and unchanged Claude model. Terms prompt follows the supplied schema; JSON object parsing and source/range/enum validation reject unsupported values. SDK typings no longer declare temperature, so the requested legacy parameter is forwarded via object spread; runtime support awaits a valid local credential. Local key returned 401 in a minimal provider probe (no key logged). Typecheck, 29 tests and build pass.
 
+
+## Phase 6
+Six-step navigation added using existing React state; chat/revision/draft state remains mounted. Run the numbers uses sourced editable terms with reset and deterministic cancellation/late-payment/liability cards. Extraction starts only when this step is opened with consent. Skip and Continue lead to chat. Video-inspired rounded sage dashboard styling applied with existing CSS/icons; no chart libraries. Typecheck, 29 tests and build pass. Live term extraction remains unverified because local credential is rejected.
+
