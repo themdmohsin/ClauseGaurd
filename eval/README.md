@@ -1,5 +1,17 @@
 # Reproducible evaluation
 
+## Budgeted reliability pilot
+
+The stricter pilot protocol is in [docs/EVALUATION_PROTOCOL.md](../docs/EVALUATION_PROTOCOL.md). It uses the official CUAD test split, one-to-one source-span IoU matching, a negative control, real wall-clock timing, paired exploratory intervals and a persistent USD 5 ceiling. It measures clause retrieval and targeted injection resistance, not whether legal advice is correct. Its results must not be mixed with the older dashboard's different matching method.
+
+The official repository at <https://github.com/The-Atticus-Project/cuad> provides `data.zip`, containing `CUADv1.json`, `test.json` and training data. Keep extracted files under ignored `eval/data/`. On 14 Dec 2026 this source succeeded after the initial Zenodo access failure. The loader accepts both `CUADv1.json` and `CUAD_v1.json`.
+
+Run `npm run eval:pilot -- --dry-run --budget=5` first. A paid run requires `npm run eval:pilot -- --yes --budget=5`. It uses `.dev.vars` in preference to inherited key values. Preserve `eval/results/pilot-budget.json` when resuming; unknown charged requests are never automatically repeated. A cap applies to the whole persisted pilot, not each restart. The runner freezes its source/protocol hashes and plan before paid outputs. Reports and aggregate JSON are written under `eval/results/`; raw per-call predictions stay in ignored `eval/cache/pilot/`. No automatic retries or API calls occur during a dry run.
+
+## Original exploratory harness
+
+The completed pilot's [primary report](results/pilot-report.md) and [interpretation](results/pilot-analysis.md) preserve negative and inconclusive outcomes. `npm run eval:pilot:audit` reuses local cached predictions without API calls and checks primary-count reproducibility before adding explicitly post-hoc IoU sensitivity results. It does not replace the frozen primary endpoint. A fresh checkout needs the ignored dataset and per-call cache to reproduce that audit; aggregate results and dataset/document hashes are committed.
+
 1. Download **CUAD v1** (`CUAD_v1.zip`) from https://zenodo.org/records/4595826 and unzip it into `eval/data/`. The scripts find `CUAD_v1.json` recursively. The automatic download attempt on 14 Dec 2026 received HTTP 403; no replacement benchmark or invented results are used.
 2. Put `ANTHROPIC_API_KEY=...` in the ignored `.env` file. An explicit `.env` overrides stale inherited shell values. The key is used only by Node/server code, never bundled into the browser. Default model: the same `claude-sonnet-4-6` as the worker; `ANTHROPIC_MODEL` / explicit `EVAL_MODEL` overrides are recorded in results.
 3. Run `npm run eval:detect -- --dry-run` to see estimated cost. Then use `npm run eval:detect -- --yes` to authorise real calls.

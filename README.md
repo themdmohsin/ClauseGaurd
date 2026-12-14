@@ -77,6 +77,8 @@ Recognised pages must be reviewed and confirmed before analysis. Users can corre
 
 Representative evaluation across agreement types remains necessary. Track material risk recall, false positives on balanced terms, quotation accuracy, cross-clause reasoning, role sensitivity, revision fairness and resistance to embedded document instructions. Deterministic tests do not establish legal or model accuracy. Live smoke checks exercise original-document chat, verified clause revisions, and proposed-draft chat with fictional contracts; these checks do not constitute a legal audit.
 
+A budgeted technical pilot was completed on 14 December 2026: 66 valid calls, six official-test CUAD retrieval contracts and three injection contracts, costing USD 1.3946 at published token rates. It **did not demonstrate improved overall retrieval reliability**: primary F1 was 57.8% for ordinary Claude, 51.2% for structured prompting plus quote verification, 50.0% for the default three-pass union and 57.1% for the optional majority filter. The primary injection comparison had no common eligible clean targets, so attack-success rates are N/A. See the [interpretation and post-hoc sensitivity audit](eval/results/pilot-analysis.md), [primary report](eval/results/pilot-report.md) and [frozen protocol](docs/EVALUATION_PROTOCOL.md). These are compact benchmark tasks, not legal-accuracy measurements or full website latency results. They are intentionally separate from the older Evaluation dashboard, which describes a different scoring method.
+
 Official API references: https://platform.claude.com/docs/en/build-with-claude/structured-outputs and https://platform.claude.com/docs/en/about-claude/models/overview
 # ClauseGaurd
 

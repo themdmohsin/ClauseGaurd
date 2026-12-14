@@ -20,6 +20,8 @@
     "eval:detect": "tsx eval/run-detection.ts",
     "eval:inject": "tsx eval/run-injection.ts",
     "eval:report": "tsx eval/report.ts",
+    "eval:pilot": "tsx eval/run-pilot.ts",
+    "eval:pilot:audit": "tsx eval/audit-pilot.ts",
     "test:api": "node --import tsx --loader ./tests/support/cloudflare-loader.mjs --test tests/*.integration.mts"
   },
   "dependencies": {

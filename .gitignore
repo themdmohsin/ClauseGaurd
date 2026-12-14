@@ -49,3 +49,7 @@ yarn-error.log*
 
 /eval/data/
 /eval/cache/
+/eval/results/pilot.lock
+/eval/results/pilot-budget.json
+/eval/results/pilot-progress.json
+/eval/results/*.tmp

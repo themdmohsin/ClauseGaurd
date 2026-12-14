@@ -53,7 +53,7 @@ This table records the initial upgrade acceptance. The live-API follow-up below 
 
 - The replacement local key now authenticates. Live analysis and term extraction passed in the follow-up below; chat and revision still need a real-provider walkthrough.
 - Edit access to the original ClauseGuard Site through the correct connected owner/editor account for publication.
-- CUAD data and an explicitly authorised paid run to produce actual performance measurements. The Evaluation page correctly shows no results meanwhile.
+- Follow-up: the official CUAD source was acquired and the authorised USD 5 pilot below was completed. Broader legal-risk evaluation and independent labels remain outstanding. The older Evaluation page stays empty because its matching method differs from this pilot's.
 - Browser approval rejected the detector-results download and access to the separate isolated localhost test origin. No alternate browser surface or indirect export was used to bypass either rejection. API tests instead ran wholly in process with all real network disabled.
 
 ## Phase 0
@@ -109,3 +109,13 @@ The original provider timeout was 90 seconds and the browser cancelled at 105 se
 Verification: typecheck, 39 unit/regression tests, 8 integration/render tests and the production build pass. New tests use the real SDK stream parser with in-process SSE fixtures, cover chunk accumulation, a hard deadline, upstream cancellation and rejection of a truncated report.
 
 Live verification: the complete three-page Meridian Web Development Agreement was extracted and submitted through the running local `/api/analyze` endpoint. It returned HTTP 200 in 116 seconds, live mode with `claude-sonnet-4-6`, 17 source-verified findings, zero quotation warnings and one source-verified injection attempt. This demonstrates a successful report beyond the old 90-second cutoff. No contract shortening was needed. This was a single live pass; concurrent multi-pass behavior is covered by integration tests.
+
+## Budgeted reliability pilot (14 Dec 2026)
+
+User authorised up to USD 5 and confirmed no legal reviewer is available. Acquired the official CUAD archive from the Atticus Project repository (510 contracts; 102-contract official test split). Added a frozen protocol, seeded six-contract presence-retrieval comparison with a negative control, three-contract injection study, conservative persistent token-budget reservations, request locking and no paid retries. Added one-to-one category/span IoU scoring to prevent duplicate-count inflation, actual parallel-bundle wall timings and exploratory paired document-bootstrap intervals. API credentials, dataset, raw cache and local budget/progress/lock files remain ignored.
+
+Completed all 66 calls with valid outputs for USD 1.394595 in published token-priced charges, below the authorised USD 5 ceiling. Under the primary IoU >= 0.5 rule, F1 was 57.8% (ordinary Claude), 51.2% (structured + source checking), 50.0% (default three-pass union) and 57.1% (optional majority filter). No overall reliability improvement is claimed. Retained quote validity reaches 100% mechanically through source filtering, not legal validation.
+
+The primary injection comparison had zero common eligible clean targets, so its rates are N/A. Audited the boundary mismatch: narrower exception quotations fail against broader annotated paragraphs, and one defended clean response missed its target. A separate, explicitly post-hoc cached-output sensitivity audit preserves all primary results, verifies their count reproducibility, and shows threshold-sensitive rankings. At the looser 0.25 threshold, baseline lost 0/10 targets and added defences lost 1/10; this is exploratory, not a security guarantee. No further paid calls were made for the audit.
+
+Reports, aggregate/per-document results, source hashes and the frozen manifest are under eval/results/. Root README states the negative/inconclusive outcome. The old dashboard was not populated with incompatible measurements. Validation: typecheck and all 43 unit/regression tests passed (including four new budget/scoring/bootstrap tests); the offline audit reproduced primary counts exactly. No website behavior or model was changed by the experiment.

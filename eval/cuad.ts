@@ -8,10 +8,10 @@ export type Gold={category:string;span:Span;text:string};
 export type Contract={title:string;text:string;wordCount:number;gold:Gold[]};
 async function find(directory:string):Promise<string|null>{
   let entries;try{entries=await readdir(directory,{withFileTypes:true});}catch{return null;}
-  for(const entry of entries){if(entry.isFile()&&entry.name==='CUAD_v1.json')return join(directory,entry.name);if(entry.isDirectory()){const result=await find(join(directory,entry.name));if(result)return result;}}return null;
+  for(const entry of entries){if(entry.isFile()&&['CUAD_v1.json','CUADv1.json'].includes(entry.name))return join(directory,entry.name);if(entry.isDirectory()){const result=await find(join(directory,entry.name));if(result)return result;}}return null;
 }
-export async function loadCuad():Promise<Contract[]>{
-  const file=await find('eval/data');if(!file)throw new Error('CUAD_v1.json is missing. Download CUAD_v1.zip from https://zenodo.org/records/4595826 and unzip into eval/data/. See eval/README.md.');
+export async function loadCuad(explicitFile?:string):Promise<Contract[]>{
+  const file=explicitFile??await find('eval/data');if(!file)throw new Error('CUAD_v1.json / CUADv1.json is missing. See eval/README.md.');
   const source=JSON.parse(await readFile(file,'utf8')) as {data:{title:string;paragraphs:{context:string;qas:{id:string;is_impossible?:boolean;answers:{text:string;answer_start:number}[]}[]}[]}[]};
   const seen=new Set<string>(),contracts:Contract[]=[];
   for(const d of source.data){const p=d.paragraphs[0];if(!p)continue;const gold:Gold[]=[];
