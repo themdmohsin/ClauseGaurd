@@ -28,6 +28,8 @@ Evaluation page, accessible tables, recurrence bars, measured-data validation, h
 
 ### Verification
 
+This table records the initial upgrade acceptance. The live-API follow-up below supersedes its credential blocker for local analysis and term extraction.
+
 | Acceptance item | Outcome and evidence |
 |---|---|
 | Typecheck, tests, build | PASS: 36 unit/regression tests; 7 in-process integration/render tests; production build. Logs: `work/phase-final-checks.log`. |
@@ -49,7 +51,7 @@ Evaluation page, accessible tables, recurrence bars, measured-data validation, h
 
 ### Remaining external requirements
 
-- Working local Claude key for real-provider analysis, term extraction, chat and revision validation; current `.dev.vars` key returned HTTP 401 in a minimal probe.
+- The replacement local key now authenticates. Live analysis and term extraction passed in the follow-up below; chat and revision still need a real-provider walkthrough.
 - Edit access to the original ClauseGuard Site through the correct connected owner/editor account for publication.
 - CUAD data and an explicitly authorised paid run to produce actual performance measurements. The Evaluation page correctly shows no results meanwhile.
 - Browser approval rejected the detector-results download and access to the separate isolated localhost test origin. No alternate browser surface or indirect export was used to bypass either rejection. API tests instead ran wholly in process with all real network disabled.
@@ -93,3 +95,9 @@ Actual browser run initially found 5/6: PDF.js omits fully off-page text from ge
 ## Phase 8
 Added CUAD loader/stratified sampling, V0-V4 prompts, calibration, D0-D4 attack harness, bounded promise pool, retries, SHA-256 cache, cost plans and real-result merger. Dry-run API gate tested. Sampling is round-robin to respect N=20 (six times four would exceed it). D0 is named No added defences because original production prompt already had a security rule. Zero eligible ASR cells are null; malformed attacked outputs are recorded separately. Costs/timings distinguish cached observations. Typecheck, 34 tests and build pass. Dry-run plans: detection 240 calls/~USD10.29; injection 180 calls/~USD6.79 under stated estimates. Paid runs not performed: missing dataset (HTTP403) and invalid local key.
 
+
+## Live API compatibility fix (14 Dec 2026)
+
+The replacement `.dev.vars` key successfully authenticates. A real analysis request exposed an HTTP 400 `invalid_request_error`: `temperature: Extra inputs are not permitted`. Removed the unsupported sampling field from analysis, financial-term extraction and evaluation calls. Older analysis clients may still submit the field, but it is not forwarded. Quick/Standard/Thorough continue to make 1/3/5 independent requests using provider defaults. Evaluation cache keys now include a new sampling-policy version so old sampling results cannot be reused. The integration provider rejects any forwarded temperature field, reproducing the live failure.
+
+Verification: direct Claude analysis succeeded with seven source-verified findings. Both running local endpoints then returned HTTP 200: `/api/analyze` returned live mode, model `claude-sonnet-4-6`, eight verified findings and zero warnings; `/api/extract_terms` extracted the fictional agreement fee of INR 30,000. The direct and endpoint calls are separate model samples. Typecheck, all 36 unit tests, all 7 integration/render tests and the production build pass. No private contract was used. Existing public deployment remains unchanged.

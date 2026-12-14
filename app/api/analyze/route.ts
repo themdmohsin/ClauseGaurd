@@ -43,7 +43,8 @@ export async function POST(request: Request) {
   try {
     const client = new Anthropic({ apiKey, timeout: 90_000, maxRetries: 0 });
     const prompt=buildAnalysisRequest({documentText:parsed.data.pages.map(p=>p.text).join("\n\n"),pages:parsed.data.pages,integrity:parsed.data.integrity,context:{agreementType:parsed.data.agreementType,jurisdiction:parsed.data.jurisdiction||"Not specified",perspective:parsed.data.perspective}});
-    const message = await client.messages.create({ model, max_tokens: 10000, system: prompt.system,...(parsed.data.temperature!==undefined?{temperature:parsed.data.temperature}:{}),
+    // Current Messages API rejects temperature; use provider sampling defaults.
+    const message = await client.messages.create({ model, max_tokens: 10000, system: prompt.system,
       messages: [{ role: "user", content: prompt.user }],
       output_config: { format: zodOutputFormat(modelReportSchema) },
     });

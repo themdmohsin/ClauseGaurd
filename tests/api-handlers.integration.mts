@@ -4,7 +4,10 @@ import{providerFixture}from'./support/provider-fixture.ts';import{combineAnalysi
 const calls:{system:string;user:string;temperature:number|undefined}[]=[];
 globalThis.fetch=async(input,init)=>{
   const url=input instanceof Request?input.url:String(input);if(url!=='https://api.anthropic.com/v1/messages')throw new Error('Real network is disabled in this integration suite.');
-  const body=JSON.parse(input instanceof Request?await input.clone().text():String(init?.body));calls.push({system:body.system,user:body.messages[0].content,temperature:body.temperature});
+  const body=JSON.parse(input instanceof Request?await input.clone().text():String(init?.body));
+  // Match the live provider: unsupported sampling options must never escape.
+  if(Object.hasOwn(body,'temperature'))return Response.json({type:'error',error:{type:'invalid_request_error',message:'temperature: Extra inputs are not permitted'}},{status:400});
+  calls.push({system:body.system,user:body.messages[0].content,temperature:body.temperature});
   return Response.json({id:'msg_fixture',type:'message',role:'assistant',model:'claude-sonnet-4-6',content:[{type:'text',text:JSON.stringify(providerFixture(body.system,body.messages[0].content))}],stop_reason:'end_turn',stop_sequence:null,usage:{input_tokens:100,output_tokens:500}});
 };
 const analyze=(await import('../app/api/analyze/route.ts')).POST;
@@ -17,12 +20,12 @@ const request=(path:string,body:unknown,origin='http://fixture.invalid')=>new Re
 test('three concurrent analysis passes traverse real validation, prompts, SDK and source checks',async()=>{
   const start=calls.length;const results=await Promise.all([0,1,2].map(async()=>{const r=await analyze(request('/api/analyze',{...agreement,temperature:.7}));assert.equal(r.status,200);return resultSchema.parse(await r.json());}));
   assert.equal(calls.length-start,3);const merged=combineAnalysisPasses(results,agreement.pages,null,3);assert.equal(merged.report.findings.length,5);assert.ok(merged.report.findings.every(f=>f.confidence?.agree===3&&f.confidence.total===3));
-  const turns=calls.slice(start);assert.ok(turns.every(t=>t.temperature===.7));assert.equal(new Set(turns.map(t=>t.user.match(/contract_document_([a-f0-9]+)/)?.[1])).size,3);
+  const turns=calls.slice(start);assert.ok(turns.every(t=>t.temperature===undefined));assert.equal(new Set(turns.map(t=>t.user.match(/contract_document_([a-f0-9]+)/)?.[1])).size,3);
 });
 test('terms route returns source-validated sample terms and deterministic expected outcomes',async()=>{
   const r=await terms(request('/api/extract_terms',agreement));assert.equal(r.status,200);const t=await r.json() as ReturnType<typeof import('../shared/terms.ts').validateTerms>;
   assert.equal(t.totalFee.value,120000);assert.equal(t.milestones.length,3);assert.equal(t.paymentDueDays.value,90);assert.equal(t.lateFeePercentPerMonth.value,0);assert.equal(t.ipTransfersOn.value,'signing');
-  assert.equal(cancellationOutcome(t,{completedMilestoneIds:['m1'],percentWorkDone:0,alreadyPaid:30000}).stillToBePaid,0);assert.equal(latePayment(t,{amount:30000,invoiceDate:'2026-12-14',daysLate:90}).lateFee,0);assert.equal(liabilityExposure(t,{claimAmount:1000000,feesPaidSoFar:30000}).unlimited,true);assert.equal(calls.at(-1)?.temperature,0);
+  assert.equal(cancellationOutcome(t,{completedMilestoneIds:['m1'],percentWorkDone:0,alreadyPaid:30000}).stillToBePaid,0);assert.equal(latePayment(t,{amount:30000,invoiceDate:'2026-12-14',daysLate:90}).lateFee,0);assert.equal(liabilityExposure(t,{claimAmount:1000000,feesPaidSoFar:30000}).unlimited,true);assert.equal(calls.at(-1)?.temperature,undefined);
 });
 test('chat route verifies citations and keeps history and questions after the document boundary',async()=>{
   const r=await chat(request('/api/chat',{agreement,question:'What is the payment deadline?',history:[],documentVersion:'original'}));assert.equal(r.status,200);const answer=await r.json() as {citations:unknown[];warnings:string[]};assert.equal(answer.citations.length,1);assert.equal(answer.warnings.length,0);

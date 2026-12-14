@@ -106,7 +106,7 @@ export default function Workspace() {
     try {
       const documentName = tab === "paste" ? "Pasted agreement" : name;
       const settled=await Promise.allSettled(Array.from({length:passes},async()=>{try{
-        const response=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({pages:effectivePages,documentName,agreementType:type,jurisdiction,perspective,consent,temperature:passes===1?0:.7,integrity:integrity?integrityPromptInfo(integrity):undefined})});
+        const response=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({pages:effectivePages,documentName,agreementType:type,jurisdiction,perspective,consent,integrity:integrity?integrityPromptInfo(integrity):undefined})});
         const data=await response.json();if(!response.ok)throw new Error(typeof data==='object'&&data!==null&&'error'in data&&typeof data.error==='string'?data.error:'The review could not be completed.');return resultSchema.parse(data);
       }finally{if(activeRequest.current===controller)setDonePasses(n=>n+1);}}));
       if(activeRequest.current!==controller)return;

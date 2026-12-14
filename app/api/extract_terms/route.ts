@@ -10,7 +10,7 @@ import {parseJson} from '../../../shared/json.ts';
 export async function POST(request:Request){
   return guardedAI(request,requestSchema,async(data,client,model)=>{
     const nonce=randomNonce(),text=data.pages.map(p=>p.text).join('\n\n');
-    const response=await client.messages.create({model,max_tokens:6500,...{temperature:0},system:TERMS_PROMPT+'\n'+securityRules(nonce),messages:[{role:'user',content:documentBlock(text,nonce,ALL_DEFENSES)+'\n\n'+sandwich(nonce)}]});
+    const response=await client.messages.create({model,max_tokens:6500,system:TERMS_PROMPT+'\n'+securityRules(nonce),messages:[{role:'user',content:documentBlock(text,nonce,ALL_DEFENSES)+'\n\n'+sandwich(nonce)}]});
     if(response.stop_reason!=='end_turn')throw new Error('Terms extraction was incomplete.');
     const output=response.content.filter(b=>b.type==='text').map(b=>b.text).join('');
     const raw=termsModelSchema.parse(parseJson(output));

@@ -2,7 +2,7 @@ import{test}from'node:test';import assert from'node:assert/strict';
 import{argumentsFor}from'../eval/cli.ts';import{scoreContract,metrics,add,blank}from'../eval/score.ts';import{promisePool,callClaude}from'../eval/client.ts';import{detectionSample,type Contract}from'../eval/cuad.ts';import{CONFIG}from'../eval/config.ts';
 test('evaluation dry-run gate blocks live calls and bounds sample arguments',async()=>{
   assert.equal(argumentsFor(['--yes','--dry-run']).dry,true);assert.throws(()=>argumentsFor(['--n=-1']));assert.throws(()=>argumentsFor(['--n=1000']));
-  await assert.rejects(()=>callClaude({user:'No network call must happen',temperature:0,cacheKey:'test'}),/require --yes/);
+  await assert.rejects(()=>callClaude({user:'No network call must happen',cacheKey:'test'}),/require --yes/);
 });
 test('scoring counts invalid quotes as false positives and measures negative-pair false alarms',()=>{
   const text='The Provider shall have unlimited liability for all claims.';const c:Contract={title:'test',text,wordCount:10,gold:[{category:'Liability',span:{start:0,end:text.length},text}]};

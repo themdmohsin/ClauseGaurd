@@ -14,6 +14,7 @@ export const requestSchema = z.object({
   jurisdiction: z.string().trim().max(100),
   perspective: z.enum(["Individual signing", "Tenant", "Freelancer", "Employee", "Customer"]),
   consent: z.literal(true),
+  // Accept older clients, but never forward this removed provider option.
   temperature:z.number().transform(n=>Math.max(0,Math.min(1,n))).optional(),
   integrity:z.object({hiddenSegments:z.array(z.object({id:z.string().max(20),page:z.number().int().positive(),reasons:z.array(z.string().max(40)).max(3),text:z.string().max(1200)})).max(30),injectionSignals:z.array(z.string().max(400)).max(30)}).refine(v=>JSON.stringify(v).length<=3000,'The integrity report is too large.').optional(),
 }).superRefine((value, ctx) => {
