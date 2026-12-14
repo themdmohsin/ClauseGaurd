@@ -1,0 +1,27 @@
+# ClauseGuard upgrade
+
+## Recon
+
+- Package manager: npm (`package-lock.json`); `npm run typecheck`, `npm test`, `npm run build`.
+- Entry: `app/page.tsx` -> `app/workspace.tsx`; root `app/layout.tsx`.
+- Existing flow: `Workspace` handles input/risk review; `AgreementTools` in `app/agreement-tools.tsx` owns chat/revisions/draft. React state `result` and `reviewTab` select views; no five-step router exists. Extend this state to the requested six-step navigation without discarding tools state.
+- Extraction: `lib/extract-document.ts`, PDF.js 6.5.438 and local Tesseract.js 7.0.0. OCR is reviewed before consented analysis.
+- Document/pages/findings are component state in Workspace. Chat/history/proposals/accepted edits/draft live in AgreementTools; no persistent document database.
+- Worker: generated Vinext fetch entry `dist/server/index.js`; `vite.config.ts`, `worker/index.ts`; routes `app/api/{status,analyze,chat,revise}/route.ts`.
+- Prompts: `SYSTEM_PROMPT` in `lib/analysis.ts`; `CHAT_PROMPT`, `REVISION_PROMPT` in `lib/collaboration.ts`.
+- Validation: Zod 4 import API; schemas and `verifyReport`/`locateQuote` in analysis; `verifyCitations`, `verifyProposals`, `composeDraft` in collaboration.
+- Finding fields: title, severity (high/medium/low), category, quote, page, explanation, implication, question.
+- Styling: authored CSS (`app/clauseguard.css`, `app/tools.css`), Tailwind import; tokens `--green`, `--muted`, `--border`; Manrope and DM Sans.
+- Routing: Vinext App Router already exists; use real `/evaluation` and `/dev/integrity-test` routes rather than adding hash routing.
+- Test runner: native Node test runner (12 existing tests). Keep it, use `node --experimental-strip-types --test` for added tests; no Vitest dependency needed.
+- Model: `claude-sonnet-4-6`, runtime `ANTHROPIC_MODEL` override preserved.
+- User's video: rounded white cards, muted sage/grey canvas, pill navigation, green/black emphasis. Apply to the existing workspace without adding unrelated accounts or features.
+
+## Execution notes
+
+- Hosted source write credential returned `project_not_found` on 14 Dec 2026 despite public metadata being readable. Continue the authorized upgrade in the existing local checkout; retry hosted access after verification. Keep the existing Site identity.
+- Evaluation results must be generated from real runs. Until then the results page displays its empty state, and benchmark claims remain explicitly unmeasured.
+
+## Phase 0
+
+Recon complete. Application source unchanged; original checks recorded in `work/phase-0-checks.log`.
