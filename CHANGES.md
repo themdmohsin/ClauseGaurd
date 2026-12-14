@@ -49,3 +49,11 @@ Added extract_terms route with existing consent, bounds, rate/error guards and u
 ## Phase 6
 Six-step navigation added using existing React state; chat/revision/draft state remains mounted. Run the numbers uses sourced editable terms with reset and deterministic cancellation/late-payment/liability cards. Extraction starts only when this step is opened with consent. Skip and Continue lead to chat. Video-inspired rounded sage dashboard styling applied with existing CSS/icons; no chart libraries. Typecheck, 29 tests and build pass. Live term extraction remains unverified because local credential is rejected.
 
+
+## Phase 7
+Six supplied fictional samples generated and committed; real App Router self-test page added at /dev/integrity-test with downloadable results. Existing Vinext routing used instead of hash fallback. Fixed empty-draft navigation to Review changes. Typecheck, 29 tests and build pass. Browser self-test is being run as part of final acceptance.
+
+
+### Phase 7 browser correction
+Actual browser run initially found 5/6: PDF.js omits fully off-page text from getTextContent. Added a display-list glyph/transform fallback and include recovered text in the sanitized document so it can be quoted. Regression test uses the real off-page PDF. Browser rerun: 6/6 pass. Typecheck, 30 tests and build pass. Browser approval review declined the results download; no alternate export was attempted and no integrity-results.json was created.
+

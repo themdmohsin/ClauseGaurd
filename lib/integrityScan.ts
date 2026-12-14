@@ -1,6 +1,7 @@
 import type {HiddenSegment,IntegrityReport,InvisibleCharReport} from '../shared/types.ts';
 import {findInjectionSignals,dedupeBySpan} from '../shared/injection.ts';
 import {locateQuote} from '../shared/normalize.ts';
+import {offPageText} from '../shared/pdf-offpage.ts';
 export type PdfIntegrity=Omit<IntegrityReport,'invisibleChars'|'injectionSignals'>;
 type Item={page:number;reasons:HiddenSegment['reasons'];fontSizePt:number;text:string;x:number;y:number;h:number};
 const luminance=(r:number,g:number,b:number)=>.2126*r+.7152*g+.0722*b;
@@ -33,6 +34,8 @@ export async function scanPdf(buffer:ArrayBuffer,onProgress:(page:number,total:n
         await page.render({canvas,canvasContext:ctx,viewport,background:'white'}).promise;
         const content=await page.getTextContent();const chars=content.items.reduce((n,it)=>n+('str'in it?it.str.replace(/\s/g,'').length:0),0);
         const ops=await page.getOperatorList();const image=ops.fnArray.some(op=>[pdfjs.OPS.paintImageXObject,pdfjs.OPS.paintInlineImageXObject].includes(op));
+        const offpage=offPageText(ops,pdfjs.OPS,viewport);textItemsChecked+=offpage.length;
+        for(const it of offpage)items.push({...it,page:pageNo,reasons:['off_page']});
         const modes=ops.fnArray.flatMap((op,i)=>op===pdfjs.OPS.setTextRenderingMode?[ops.argsArray[i][0]]:[]);
         // Invisible OCR text aligned over a scanned image is an accessibility layer.
         if(chars<20||(image&&modes.length>0&&modes.every(m=>m===3))){scannedPages.push(pageNo);continue;}
@@ -45,7 +48,7 @@ export async function scanPdf(buffer:ArrayBuffer,onProgress:(page:number,total:n
           if(fontSizePt<4)reasons.push('tiny_font');
           if(x+w<=0||y+h<=0||x>=canvas.width||y>=canvas.height)reasons.push('off_page');
           else if(!rotated&&noInk(ctx,x,y,w,h))reasons.push('not_visible');
-          if(reasons.length)items.push({page:pageNo,reasons,fontSizePt,text:item.str,x,y,h});
+          if(reasons.length&&!items.some(it=>it.page===pageNo&&it.text===item.str&&it.reasons.includes('off_page')))items.push({page:pageNo,reasons,fontSizePt,text:item.str,x,y,h});
         }
       }finally{canvas.width=0;canvas.height=0;page.cleanup();onProgress(pageNo,total);await new Promise(r=>setTimeout(r,0));}
     }

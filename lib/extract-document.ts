@@ -3,6 +3,7 @@ import type { Worker } from "tesseract.js";
 import {sanitizePages} from '../shared/invisible.ts';
 import {scanPdf,buildIntegrityReport} from './integrityScan';
 import type {IntegrityReport} from '../shared/types.ts';
+import {locateQuote as locateShared} from '../shared/normalize.ts';
 export type Extraction = {pages:Page[];ocrPages:number[];warnings:string[];integrity:IntegrityReport};
 export async function extractDocument(file:File,options:{ocr:boolean;progress:(message:string)=>void;signal:AbortSignal}):Promise<Extraction>{
   if(file.size>MAX_FILE_BYTES)throw new Error("Choose a file smaller than 5 MB.");
@@ -67,6 +68,8 @@ export async function extractDocument(file:File,options:{ocr:boolean;progress:(m
     if(pages.reduce((n,p)=>n+p.text.length,0)<100)throw new Error("The document has too little readable agreement text.");
     const clean=sanitizePages(pages);
     const pdfPart=await scanPdf(await file.arrayBuffer(),(page,total)=>{check();progress(`Checking for hidden or invisible text… (page ${page} of ${total})`);});check();
+    for(const segment of pdfPart.segments){const page=clean.pages.find(p=>p.number===segment.page);if(page&&!locateShared(page.text,segment.text))page.text+='\n'+sanitizePages([{number:page.number,text:segment.text}]).pages[0].text;}
+    if(clean.pages.reduce((n,p)=>n+p.text.length,0)>MAX_CHARACTERS)throw new Error('The document exceeds 60,000 characters including hidden text.');
     return {pages:clean.pages,ocrPages,warnings,integrity:buildIntegrityReport('pdf',pdfPart,clean.pages.map(p=>p.text).join('\n\n'),clean.report)};
   }finally{
     signal.removeEventListener("abort",cancel);

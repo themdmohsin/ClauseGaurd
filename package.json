@@ -15,7 +15,8 @@
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "drizzle-kit generate",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/*.test.ts shared/__tests__/*.test.ts"
+    "test": "node --experimental-strip-types --test tests/*.test.ts shared/__tests__/*.test.ts",
+    "make:samples": "tsx scripts/make-test-pdfs.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.14.0",
