@@ -54,3 +54,11 @@ export function scanInvisibleChars(text: string): { report: InvisibleCharReport;
     sanitized: kept.join(''),
   };
 }
+
+export function sanitizePages(pages:{number:number;text:string}[]){
+  const scans=pages.map(p=>({...p,scan:scanInvisibleChars(p.text)}));
+  const report:InvisibleCharReport={zeroWidthCount:0,bidiCount:0,tagCount:0,decodedTagMessages:[],flagged:false};
+  for(const {scan} of scans){report.zeroWidthCount+=scan.report.zeroWidthCount;report.bidiCount+=scan.report.bidiCount;report.tagCount+=scan.report.tagCount;report.decodedTagMessages.push(...scan.report.decodedTagMessages);}
+  report.flagged=report.tagCount>0||report.bidiCount>0||report.zeroWidthCount>=3;
+  return {pages:scans.map(({number,scan})=>({number,text:scan.sanitized})),report};
+}

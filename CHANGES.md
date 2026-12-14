@@ -29,3 +29,7 @@ Recon complete. Application source unchanged; original checks recorded in `work/
 ## Phase 1
 Shared pure TypeScript library, global sanitized spans, compatible tuple wrapper and terms maths added. Quote matching prefers exact punctuation before stripping wrapping quotes; UTF-16 mapping handles emoji. Unquoted non-null AI terms are also rejected. Existing case-sensitive test updated for the specified case-tolerant matching. Node runner retained; 22 tests, typecheck and build pass. tsx and pdf-lib are development-only. No UI/chart dependencies added.
 
+
+## Phase 2
+Local rendered-page integrity scan, sanitised PDF/TXT/paste/OCR state, Unicode report, extracted-text highlights and demo loader added. Existing input limit (30 pages) preserved. Rendering is capped at 6 MP for memory safety. Pages with only invisible OCR rendering over an image are excluded from hidden-text flags. Full browser detector verification is scheduled after Phase 7 samples. Typecheck, 22 tests and build pass.
+

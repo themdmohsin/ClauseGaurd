@@ -1,6 +1,9 @@
 import { MAX_CHARACTERS, MAX_FILE_BYTES, MAX_PAGES, type Page } from "./analysis";
 import type { Worker } from "tesseract.js";
-export type Extraction = {pages:Page[];ocrPages:number[];warnings:string[]};
+import {sanitizePages} from '../shared/invisible.ts';
+import {scanPdf,buildIntegrityReport} from './integrityScan';
+import type {IntegrityReport} from '../shared/types.ts';
+export type Extraction = {pages:Page[];ocrPages:number[];warnings:string[];integrity:IntegrityReport};
 export async function extractDocument(file:File,options:{ocr:boolean;progress:(message:string)=>void;signal:AbortSignal}):Promise<Extraction>{
   if(file.size>MAX_FILE_BYTES)throw new Error("Choose a file smaller than 5 MB.");
   const {signal,progress}=options;
@@ -16,7 +19,8 @@ export async function extractDocument(file:File,options:{ocr:boolean;progress:(m
       const text=await file.text();check();
       if(text.includes("\u0000"))throw new Error("Save your text document as UTF-8 and try again.");
       if(text.length<100||text.length>MAX_CHARACTERS)throw new Error("Use an agreement between 100 and 60,000 characters.");
-      return {pages:[{number:1,text}],ocrPages:[],warnings:[]};
+      const clean=sanitizePages([{number:1,text}]);
+      return {pages:clean.pages,ocrPages:[],warnings:[],integrity:buildIntegrityReport('text',null,clean.pages[0].text,clean.report)};
     }
     if(!/\.pdf$/i.test(file.name))throw new Error("Choose a PDF or a UTF-8 .txt file.");
     const pdfjs=await import("pdfjs-dist");
@@ -61,7 +65,9 @@ export async function extractDocument(file:File,options:{ocr:boolean;progress:(m
       page.cleanup();
     }
     if(pages.reduce((n,p)=>n+p.text.length,0)<100)throw new Error("The document has too little readable agreement text.");
-    return {pages,ocrPages,warnings};
+    const clean=sanitizePages(pages);
+    const pdfPart=await scanPdf(await file.arrayBuffer(),(page,total)=>{check();progress(`Checking for hidden or invisible text… (page ${page} of ${total})`);});check();
+    return {pages:clean.pages,ocrPages,warnings,integrity:buildIntegrityReport('pdf',pdfPart,clean.pages.map(p=>p.text).join('\n\n'),clean.report)};
   }finally{
     signal.removeEventListener("abort",cancel);
     if(canvas){canvas.width=0;canvas.height=0;}
