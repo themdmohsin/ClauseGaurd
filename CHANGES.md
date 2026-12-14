@@ -41,3 +41,7 @@ Original analysis system prompt moved unchanged to shared/prompts/base.ts; build
 ## Phase 4
 Parallel 1/3/5 passes, clamped temperature, progress and partial-failure handling added. Merge uses source overlap/category and successful-pass denominator; local integrity findings appear first without model confidence. Optional badges and hide-uncertain control added. Raised per-isolate analysis allowance from one concurrent/10 hourly to five concurrent/30 hourly to support requested multi-pass reviews; these remain best-effort limits. Typecheck, 28 tests and build pass. Zenodo dataset metadata request returned HTTP 403; no benchmark results fabricated.
 
+
+## Phase 5
+Added extract_terms route with existing consent, bounds, rate/error guards and unchanged Claude model. Terms prompt follows the supplied schema; JSON object parsing and source/range/enum validation reject unsupported values. SDK typings no longer declare temperature, so the requested legacy parameter is forwarded via object spread; runtime support awaits a valid local credential. Local key returned 401 in a minimal provider probe (no key logged). Typecheck, 29 tests and build pass.
+

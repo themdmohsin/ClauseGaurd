@@ -1,0 +1,19 @@
+import {guardedAI} from '@/lib/ai-server';
+import {requestSchema} from '@/lib/analysis';
+import {TERMS_PROMPT} from '@/lib/terms-prompt';
+import {documentBlock,securityRules,sandwich} from '../../../shared/prompts/common.ts';
+import {ALL_DEFENSES} from '../../../shared/types.ts';
+import {randomNonce} from '../../../shared/random.ts';
+import {validateTerms} from '../../../shared/terms.ts';
+import {parseJson} from '../../../shared/json.ts';
+export async function POST(request:Request){
+  return guardedAI(request,requestSchema,async(data,client,model)=>{
+    const nonce=randomNonce(),text=data.pages.map(p=>p.text).join('\n\n');
+    const response=await client.messages.create({model,max_tokens:6500,...{temperature:0},system:TERMS_PROMPT+'\n'+securityRules(nonce),messages:[{role:'user',content:documentBlock(text,nonce,ALL_DEFENSES)+'\n\n'+sandwich(nonce)}]});
+    if(response.stop_reason!=='end_turn')throw new Error('Terms extraction was incomplete.');
+    const output=response.content.filter(b=>b.type==='text').map(b=>b.text).join('');
+    const raw=parseJson(output);if(!raw)throw new Error('Terms could not be read.');
+    return validateTerms(raw,text);
+  });
+}
+
