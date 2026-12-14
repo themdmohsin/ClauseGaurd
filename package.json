@@ -16,7 +16,10 @@
     "db:generate": "drizzle-kit generate",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.ts shared/__tests__/*.test.ts",
-    "make:samples": "tsx scripts/make-test-pdfs.ts"
+    "make:samples": "tsx scripts/make-test-pdfs.ts",
+    "eval:detect": "tsx eval/run-detection.ts",
+    "eval:inject": "tsx eval/run-injection.ts",
+    "eval:report": "tsx eval/report.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.14.0",

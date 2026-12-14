@@ -57,3 +57,7 @@ Six supplied fictional samples generated and committed; real App Router self-tes
 ### Phase 7 browser correction
 Actual browser run initially found 5/6: PDF.js omits fully off-page text from getTextContent. Added a display-list glyph/transform fallback and include recovered text in the sanitized document so it can be quoted. Regression test uses the real off-page PDF. Browser rerun: 6/6 pass. Typecheck, 30 tests and build pass. Browser approval review declined the results download; no alternate export was attempted and no integrity-results.json was created.
 
+
+## Phase 8
+Added CUAD loader/stratified sampling, V0-V4 prompts, calibration, D0-D4 attack harness, bounded promise pool, retries, SHA-256 cache, cost plans and real-result merger. Dry-run API gate tested. Sampling is round-robin to respect N=20 (six times four would exceed it). D0 is named No added defences because original production prompt already had a security rule. Zero eligible ASR cells are null; malformed attacked outputs are recorded separately. Costs/timings distinguish cached observations. Typecheck, 34 tests and build pass. Dry-run plans: detection 240 calls/~USD10.29; injection 180 calls/~USD6.79 under stated estimates. Paid runs not performed: missing dataset (HTTP403) and invalid local key.
+
