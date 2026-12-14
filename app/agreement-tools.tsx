@@ -4,6 +4,7 @@ import { MessageSquare, Send, Sparkles, LoaderCircle, FilePenLine, Check, Downlo
 import { chatResultSchema, composeDraft, revisionResultSchema, type ChatAnswer, type Proposal, type RevisionResult } from "@/lib/collaboration";
 import { locateQuote, MAX_CHARACTERS, type AnalysisRequest, type AnalysisResult } from "@/lib/analysis";
 import { DEMO_RESULT } from "@/lib/demo";
+import {AI_BROWSER_TIMEOUT_MS} from '../shared/request-limits.ts';
 
 type Turn={role:"user"|"assistant";content:string;answer?:ChatAnswer;version:"original"|"proposed draft";example?:boolean};
 type Props={view:"chat"|"revise"|"draft";onGenerated?:()=>void;onReviewChanges?:()=>void;agreement:AnalysisRequest;result:AnalysisResult;configured:boolean;onSource:(page:number,quote:string)=>void;onDraftSource:()=>void};
@@ -36,7 +37,7 @@ export default function AgreementTools({view,agreement,result,configured,onSourc
 
   async function request(path:string,body:unknown){
     const controller=new AbortController();abort.current=controller;
-    const timeout=setTimeout(()=>controller.abort(),105000);
+    const timeout=setTimeout(()=>controller.abort(),AI_BROWSER_TIMEOUT_MS);
     try{
       const response=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:controller.signal});
       const data=await response.json();

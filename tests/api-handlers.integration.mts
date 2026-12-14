@@ -1,14 +1,17 @@
 // Real route handlers + SDK serialization; provider is stubbed, all real network is disabled.
 import{test}from'node:test';import assert from'node:assert/strict';import{readFile}from'node:fs/promises';
 import{providerFixture}from'./support/provider-fixture.ts';import{combineAnalysisPasses}from'../lib/analysis-passes.ts';import{composeDraft}from'../lib/collaboration.ts';import{resultSchema,requestSchema}from'../lib/analysis.ts';import{cancellationOutcome,latePayment,liabilityExposure}from'../shared/terms.ts';
+import{providerStream}from'./support/provider-stream.ts';
 const calls:{system:string;user:string;temperature:number|undefined}[]=[];
+let truncated=false;
 globalThis.fetch=async(input,init)=>{
   const url=input instanceof Request?input.url:String(input);if(url!=='https://api.anthropic.com/v1/messages')throw new Error('Real network is disabled in this integration suite.');
   const body=JSON.parse(input instanceof Request?await input.clone().text():String(init?.body));
   // Match the live provider: unsupported sampling options must never escape.
   if(Object.hasOwn(body,'temperature'))return Response.json({type:'error',error:{type:'invalid_request_error',message:'temperature: Extra inputs are not permitted'}},{status:400});
   calls.push({system:body.system,user:body.messages[0].content,temperature:body.temperature});
-  return Response.json({id:'msg_fixture',type:'message',role:'assistant',model:'claude-sonnet-4-6',content:[{type:'text',text:JSON.stringify(providerFixture(body.system,body.messages[0].content))}],stop_reason:'end_turn',stop_sequence:null,usage:{input_tokens:100,output_tokens:500}});
+  assert.equal(body.stream,true);
+  return providerStream(providerFixture(body.system,body.messages[0].content),truncated);
 };
 const analyze=(await import('../app/api/analyze/route.ts')).POST;
 const terms=(await import('../app/api/extract_terms/route.ts')).POST;
@@ -38,4 +41,10 @@ test('revision route composes only the selected verified replacement',async()=>{
 });
 test('routes reject missing consent and foreign origin before any provider call',async()=>{
   const start=calls.length;assert.equal((await terms(request('/api/extract_terms',{...agreement,consent:false}))).status,400);assert.equal((await analyze(request('/api/analyze',agreement,'http://foreign.invalid'))).status,403);assert.equal(calls.length,start);
+});
+test('an interrupted provider stream never returns a partial verified report and releases the request slot',async()=>{
+  truncated=true;
+  try{const r=await analyze(request('/api/analyze',agreement));assert.equal(r.status,502);assert.equal((await r.json() as {report?:unknown}).report,undefined);}
+  finally{truncated=false;}
+  assert.equal((await analyze(request('/api/analyze',agreement))).status,200);
 });

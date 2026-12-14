@@ -4,6 +4,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { requestSchema, modelReportSchema, verifyReport, PROMPT_VERSION } from "@/lib/analysis";
 import { runtimeValue } from "@/lib/runtime";
+import {completeMessage} from '@/lib/claude-response';
+import {AI_SERVER_TIMEOUT_MS} from '../../../shared/request-limits.ts';
 // Best-effort per-isolate budget protection. Keep owner-private until distributed limits are added.
 const attempts = new Map<string, number[]>();
 const busy = new Map<string,number>();
@@ -41,13 +43,13 @@ export async function POST(request: Request) {
   attempts.set(identity, [...recent, now]); busy.set(identity,(busy.get(identity)??0)+1);
   const model = runtimeValue("ANTHROPIC_MODEL") || DEFAULT_MODEL;
   try {
-    const client = new Anthropic({ apiKey, timeout: 90_000, maxRetries: 0 });
+    const client = new Anthropic({ apiKey, timeout: AI_SERVER_TIMEOUT_MS, maxRetries: 0 });
     const prompt=buildAnalysisRequest({documentText:parsed.data.pages.map(p=>p.text).join("\n\n"),pages:parsed.data.pages,integrity:parsed.data.integrity,context:{agreementType:parsed.data.agreementType,jurisdiction:parsed.data.jurisdiction||"Not specified",perspective:parsed.data.perspective}});
     // Current Messages API rejects temperature; use provider sampling defaults.
-    const message = await client.messages.create({ model, max_tokens: 10000, system: prompt.system,
+    const message = await completeMessage(client,{ model, max_tokens: 10000, system: prompt.system,
       messages: [{ role: "user", content: prompt.user }],
       output_config: { format: zodOutputFormat(modelReportSchema) },
-    });
+    },{signal:request.signal});
     if (message.stop_reason !== "end_turn") return json({ error: "Claude could not complete a reliable report. Try a shorter agreement; no partial report has been shown." }, 502);
     const output = message.content.filter(block => block.type === "text").map(block => block.text).join("");
     const report = modelReportSchema.parse(JSON.parse(output));
@@ -56,7 +58,8 @@ export async function POST(request: Request) {
     // Never log agreement contents, upstream errors, or credentials.
     if (error instanceof Anthropic.AuthenticationError) return json({ error: "Claude rejected the server API key. Ask the site owner to check the key and API access." }, 502);
     if (error instanceof Anthropic.RateLimitError) return json({ error: "Claude's usage limit has been reached. Please try again later." }, 429);
-    if (error instanceof Anthropic.APIConnectionTimeoutError) return json({ error: "The review timed out. Try again with a shorter document." }, 504);
+    if (error instanceof Anthropic.APIConnectionTimeoutError) return json({ error: "Claude did not finish within four minutes. Your document is still here. Try Quick review or retry when Claude is less busy." }, 504);
+    if (error instanceof Anthropic.APIUserAbortError) return json({error:"The review was cancelled."},499);
     return json({ error: "The analysis could not be completed or verified. Please retry. Your agreement has not been saved by ClauseGuard." }, 502);
   } finally { const count=(busy.get(identity)??1)-1;if(count>0)busy.set(identity,count);else busy.delete(identity); }
 }

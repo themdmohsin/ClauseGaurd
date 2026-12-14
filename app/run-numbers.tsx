@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {Calculator,LoaderCircle,RotateCcw,TriangleAlert,Clock3,ShieldCheck} from 'lucide-react';
 import type {AnalysisRequest} from '../lib/analysis';
+import {AI_BROWSER_TIMEOUT_MS} from '../shared/request-limits.ts';
 import {validateTerms,cancellationOutcome,latePayment,liabilityExposure,formatMoney,type ContractTerms,type Sourced} from '../shared/terms.ts';
 type Props={agreement:AnalysisRequest;active:boolean;consented:boolean;configured:boolean;onContinue:()=>void};
 const safeNumber=(s:string)=>s===''?null:Number.isFinite(Number(s))?Math.min(1e12,Math.max(0,Number(s))):null;
@@ -17,7 +18,7 @@ export default function RunNumbers({agreement,active,consented,configured,onCont
   useEffect(()=>{if(active&&!attempted.current&&consent&&configured)void read();},[active,consent,configured]);
   async function read(){
     if(busy||!consent||!configured)return;attempted.current=true;setBusy(true);setError('');
-    const controller=new AbortController();abort.current=controller;const timeout=setTimeout(()=>controller.abort(),105000);
+    const controller=new AbortController();abort.current=controller;const timeout=setTimeout(()=>controller.abort(),AI_BROWSER_TIMEOUT_MS);
     try{
       const response=await fetch('/api/extract_terms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...agreement,consent:true}),signal:controller.signal});const data=await response.json();
       if(!response.ok)throw new Error(typeof data==='object'&&data!==null&&'error'in data&&typeof data.error==='string'?data.error:'The terms could not be read.');
