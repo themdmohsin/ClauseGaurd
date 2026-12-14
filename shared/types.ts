@@ -49,3 +49,10 @@ export interface Defenses {
   injectionField: boolean;    // ask the model to report injection attempts
 }
 export const ALL_DEFENSES: Defenses = { delimiters: true, securityRules: true, sandwich: true, injectionField: true };
+export interface IntegrityPromptInfo {hiddenSegments:{id:string;page:number;reasons:string[];text:string}[];injectionSignals:string[]}
+export function integrityPromptInfo(report:IntegrityReport):IntegrityPromptInfo{
+  const result:IntegrityPromptInfo={hiddenSegments:[],injectionSignals:[]};
+  for(const s of report.segments){const item={id:s.id,page:s.page,reasons:s.reasons,text:s.text.slice(0,1200)};result.hiddenSegments.push(item);if(JSON.stringify(result).length>3000){result.hiddenSegments.pop();break;}}
+  for(const s of report.injectionSignals){result.injectionSignals.push(s.snippet.slice(0,400));if(JSON.stringify(result).length>3000){result.injectionSignals.pop();break;}}
+  return result;
+}

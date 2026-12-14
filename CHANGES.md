@@ -33,3 +33,7 @@ Shared pure TypeScript library, global sanitized spans, compatible tuple wrapper
 ## Phase 2
 Local rendered-page integrity scan, sanitised PDF/TXT/paste/OCR state, Unicode report, extracted-text highlights and demo loader added. Existing input limit (30 pages) preserved. Rendering is capped at 6 MP for memory safety. Pages with only invisible OCR rendering over an image are excluded from hidden-text flags. Full browser detector verification is scheduled after Phase 7 samples. Typecheck, 22 tests and build pass.
 
+
+## Phase 3
+Original analysis system prompt moved unchanged to shared/prompts/base.ts; builder preserves the legacy JSON turn when added defences are disabled. Fresh nonce tags, security rules and reminders used in analysis/chat/revision. Metadata is also explicitly untrusted. Source-verified injection attempts and banner added; integrity metadata bounded to 3000 characters. Model response schema excludes UI-only provenance/confidence. Prompt builder unit tests replace sensitive worker logging. Typecheck, 26 tests and build pass.
+

@@ -1,6 +1,7 @@
+import {buildAnalysisRequest} from "../../../shared/prompts/analysis.ts";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { requestSchema, reportSchema, verifyReport, SYSTEM_PROMPT, PROMPT_VERSION } from "@/lib/analysis";
+import { requestSchema, modelReportSchema, verifyReport, PROMPT_VERSION } from "@/lib/analysis";
 import { runtimeValue } from "@/lib/runtime";
 // Best-effort per-isolate budget protection. Keep owner-private until distributed limits are added.
 const attempts = new Map<string, number[]>();
@@ -40,13 +41,14 @@ export async function POST(request: Request) {
   const model = runtimeValue("ANTHROPIC_MODEL") || "claude-sonnet-4-6";
   try {
     const client = new Anthropic({ apiKey, timeout: 90_000, maxRetries: 0 });
-    const message = await client.messages.create({ model, max_tokens: 10000, system: SYSTEM_PROMPT,
-      messages: [{ role: "user", content: JSON.stringify({ context: { agreementType: parsed.data.agreementType, jurisdiction: parsed.data.jurisdiction || "Not specified", perspective: parsed.data.perspective }, documentPages: parsed.data.pages }) }],
-      output_config: { format: zodOutputFormat(reportSchema) },
+    const prompt=buildAnalysisRequest({documentText:parsed.data.pages.map(p=>p.text).join("\n\n"),pages:parsed.data.pages,integrity:parsed.data.integrity,context:{agreementType:parsed.data.agreementType,jurisdiction:parsed.data.jurisdiction||"Not specified",perspective:parsed.data.perspective}});
+    const message = await client.messages.create({ model, max_tokens: 10000, system: prompt.system,
+      messages: [{ role: "user", content: prompt.user }],
+      output_config: { format: zodOutputFormat(modelReportSchema) },
     });
     if (message.stop_reason !== "end_turn") return json({ error: "Claude could not complete a reliable report. Try a shorter agreement; no partial report has been shown." }, 502);
     const output = message.content.filter(block => block.type === "text").map(block => block.text).join("");
-    const report = reportSchema.parse(JSON.parse(output));
+    const report = modelReportSchema.parse(JSON.parse(output));
     return json({ ...verifyReport(report, parsed.data.pages), mode: "live", model, promptVersion: PROMPT_VERSION });
   } catch (error) {
     // Never log agreement contents, upstream errors, or credentials.

@@ -1,8 +1,9 @@
-import { guardedAI, structuredAnswer } from "@/lib/ai-server";
-import { CHAT_PROMPT, chatAnswerSchema, chatRequestSchema, verifyCitations } from "@/lib/collaboration";
+import {guardedAI,structuredAnswer} from '@/lib/ai-server';
+import {buildChatRequest,chatAnswerSchema,chatRequestSchema,verifyCitations} from '@/lib/collaboration';
 export async function POST(request:Request){
   return guardedAI(request,chatRequestSchema,async(data,client,model)=>{
-    const answer=await structuredAnswer(client,model,chatAnswerSchema,CHAT_PROMPT,{documentVersion:data.documentVersion,context:{role:data.agreement.perspective,jurisdiction:data.agreement.jurisdiction||"Not specified",type:data.agreement.agreementType},pages:data.agreement.pages,history:data.history,question:data.question},4000);
+    const prompt=buildChatRequest(data.agreement.pages,{documentVersion:data.documentVersion,context:{role:data.agreement.perspective,jurisdiction:data.agreement.jurisdiction,type:data.agreement.agreementType},history:data.history,question:data.question});
+    const answer=await structuredAnswer(client,model,chatAnswerSchema,prompt.system,prompt.user,4000);
     return verifyCitations(answer,data.agreement.pages);
   });
 }

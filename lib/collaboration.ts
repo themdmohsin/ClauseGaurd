@@ -1,5 +1,14 @@
 import { z } from "zod/v4";
 import { findingSchema, locateQuote, MAX_CHARACTERS, requestSchema, type Page } from "./analysis.ts";
+import {documentBlock,securityRules,sandwich} from '../shared/prompts/common.ts';
+import {randomNonce} from '../shared/random.ts';
+import {ALL_DEFENSES} from '../shared/types.ts';
+
+function protectedTurn(system:string,pages:Page[],after:unknown){
+  const nonce=randomNonce();return {nonce,system:system+'\n'+securityRules(nonce),user:documentBlock(JSON.stringify({pages}),nonce,ALL_DEFENSES)+'\n\n'+sandwich(nonce)+'\n\n'+JSON.stringify(after)};
+}
+export const buildChatRequest=(pages:Page[],after:unknown)=>protectedTurn(CHAT_PROMPT,pages,after);
+export const buildRevisionRequest=(pages:Page[],after:unknown)=>protectedTurn(REVISION_PROMPT,pages,after);
 
 export const citationSchema = z.object({ page: z.number().int().positive(), quote: z.string().min(15).max(1500) });
 export const chatAnswerSchema = z.object({

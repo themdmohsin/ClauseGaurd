@@ -8,6 +8,8 @@ import { DEMO_NAME, DEMO_PAGES, DEMO_RESULT } from "@/lib/demo";
 import AgreementTools from "./agreement-tools";
 import { extractDocument } from "@/lib/extract-document";
 import IntegrityCard from './integrity-card';
+import {integrityPromptInfo} from "../shared/types.ts";
+import {dedupeBySpan} from "../shared/injection.ts";
 import type {IntegrityReport} from '../shared/types.ts';
 import {scanInvisibleChars,sanitizePages} from '../shared/invisible.ts';
 import {buildIntegrityReport} from '../lib/integrityScan';
@@ -96,7 +98,7 @@ export default function Workspace() {
     const timer = setTimeout(() => controller.abort(), 105_000);
     try {
       const documentName = tab === "paste" ? "Pasted agreement" : name;
-      const response = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal, body: JSON.stringify({ pages: effectivePages, documentName, agreementType: type, jurisdiction, perspective, consent }) });
+      const response = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal, body: JSON.stringify({ pages: effectivePages, documentName, agreementType: type, jurisdiction, perspective, consent,integrity:integrity?integrityPromptInfo(integrity):undefined }) });
       const data = await response.json();
       if (!response.ok) throw new Error(typeof data === "object" && data !== null && "error" in data && typeof data.error === "string" ? data.error : "The review could not be completed.");
       setPages(effectivePages); setName(documentName); setResult(resultSchema.parse(data)); setSelected(null); setFilter("all");
@@ -112,6 +114,7 @@ export default function Workspace() {
     const a = document.createElement("a"); a.href = url; a.download = "clauseguard-review.txt"; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   const findings = result?.report.findings ?? [];
+  const allSignals=dedupeBySpan([...(integrity?.injectionSignals??[]),...(result?.injectionAttempts??[]).map(a=>({source:"ai_reviewer" as const,name:"AI reviewer",snippet:a.quote,span:a.span}))]);
   const selectedFinding = selected !== null ? findings[selected] : undefined;
   function highlighted(page: Page) {
     const citation=sourceCitation??selectedFinding;
@@ -156,7 +159,7 @@ export default function Workspace() {
           <div className="report-document"><div className="document-symbol"><FileText size={23}/></div><div><h2>{name}</h2><p>{result.report.documentType} · {pages.length} {pages.length===1?"page":"pages"} · {result.mode==="demo"?"Demo report":"Claude review"}</p></div><button className="secondary-button export-button" onClick={exportReport}><Download size={16}/>Export report</button></div>
           <div className="review-tabs" role="tablist" aria-label="Agreement workspace"><button role="tab" aria-selected={reviewTab==="report"} className={reviewTab==="report"?"selected":""} onClick={()=>setReviewTab("report")}><ScanText size={17}/>Risk review</button><button role="tab" aria-selected={reviewTab==="chat"} className={reviewTab==="chat"?"selected":""} onClick={()=>setReviewTab("chat")}><CircleHelp size={17}/>Ask your agreement</button><button role="tab" aria-selected={reviewTab==="revise"} className={reviewTab==="revise"?"selected":""} onClick={()=>setReviewTab("revise")}><FileText size={17}/>Balanced draft</button></div>
           <div hidden={reviewTab!=="report"}>
-          <div className="stat-grid"><div className="stat-card attention"><span>OVERALL ATTENTION</span><strong>{attentionLevel(findings)}<TriangleAlert size={24}/></strong><p>Based on flagged clauses, not legal validity</p></div>{(["high","medium","low"] as const).map(level=><div className={`stat-card ${level}`} key={level}><span>{level.toUpperCase()} ATTENTION</span><strong>{findings.filter(f=>f.severity===level).length.toString().padStart(2,"0")}</strong><p>{level==="high"?"Prioritise these conversations":level==="medium"?"Worth clarifying":"Smaller points to understand"}</p></div>)}</div>
+          {allSignals.length>0&&<section className="injection-banner"><h3>This document contains text aimed at AI reviewers</h3><p>ClauseGuard ignored these instructions and reviewed every clause normally. Text like this is a warning sign about how the agreement was prepared.</p>{allSignals.map((s,i)=><div key={i}><small>{s.source==="pattern"?"Pattern match":s.source==="hidden_text"?"Hidden in file":"Noticed by AI reviewer"}</small><q>{s.snippet.slice(0,200)}</q></div>)}</section>}<div className="stat-grid"><div className="stat-card attention"><span>OVERALL ATTENTION</span><strong>{attentionLevel(findings)}<TriangleAlert size={24}/></strong><p>Based on flagged clauses, not legal validity</p></div>{(["high","medium","low"] as const).map(level=><div className={`stat-card ${level}`} key={level}><span>{level.toUpperCase()} ATTENTION</span><strong>{findings.filter(f=>f.severity===level).length.toString().padStart(2,"0")}</strong><p>{level==="high"?"Prioritise these conversations":level==="medium"?"Worth clarifying":"Smaller points to understand"}</p></div>)}</div>
           <section className="summary-card"><div className="summary-icon"><Sparkles size={20}/></div><div><h2>The big picture</h2><p>{result.report.summary}</p></div></section>
           {result.warnings.length>0 && <div className="warning" role="alert">{result.warnings.map((w,i)=><p key={i}>{w}</p>)}</div>}
           <div className={`report-layout ${sourceOpen?"with-source":""}`}><section><div className="findings-header"><h2>Clauses to look closer at <span>{findings.length}</span></h2><button className="text-button" onClick={()=>setSourceOpen(!sourceOpen)}>{sourceOpen?<PanelLeftClose size={16}/>:<FileText size={16}/>} {sourceOpen?"Hide source":"View document"}</button></div><div className="filter-tabs" aria-label="Filter findings">{["all","high","medium","low"].map(level=><button key={level} aria-pressed={filter===level} className={filter===level?"selected":""} onClick={()=>setFilter(level)}>{level==="all"?"All findings":`${level[0].toUpperCase()+level.slice(1)} attention`}</button>)}</div><div className="findings-list">{findings.map((f,i)=>filter!=="all"&&f.severity!==filter?null:<FindingCard key={i} finding={f} index={i} onSource={()=>showSource(i)}/>)}{!findings.some(f=>filter==="all"||f.severity===filter) && <div className="empty-state"><ShieldCheck size={28}/><h3>No {filter==="all"?"":filter+" attention "}findings to show</h3><p>A lack of flagged clauses does not mean an agreement is safe to sign. Review the original text and the limitations below.</p></div>}</div></section>

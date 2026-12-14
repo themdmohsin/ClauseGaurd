@@ -36,7 +36,7 @@ export async function guardedAI<T>(request:Request,schema:z.ZodType<T>,run:(data
 }
 class IncompleteOutputError extends Error{}
 export async function structuredAnswer<T>(client:Anthropic,model:string,schema:z.ZodType<T>,system:string,input:unknown,maxTokens:number):Promise<T>{
-  const response=await client.messages.create({model,max_tokens:maxTokens,system,messages:[{role:"user",content:JSON.stringify(input)}],output_config:{format:zodOutputFormat(schema)}});
+  const response=await client.messages.create({model,max_tokens:maxTokens,system,messages:[{role:"user",content:typeof input==='string'?input:JSON.stringify(input)}],output_config:{format:zodOutputFormat(schema)}});
   if(response.stop_reason!=="end_turn")throw new IncompleteOutputError("Claude did not finish the response. Try fewer clauses or a shorter question. No partial result has been applied.");
   return schema.parse(JSON.parse(response.content.filter(b=>b.type==="text").map(b=>b.text).join("")));
 }
