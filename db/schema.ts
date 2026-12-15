@@ -1,4 +1,3 @@
-// Intentionally empty by default.
-// Add Drizzle tables here when the site actually needs a database.
-// See examples/d1/db/schema.ts for an opt-in example.
-export {};
+import{sqliteTable,text,integer,index}from'drizzle-orm/sqlite-core';
+export const negotiationRooms=sqliteTable('negotiation_rooms',{id:text('id').primaryKey(),initiatorHash:text('initiator_hash').notNull(),counterpartyHash:text('counterparty_hash').notNull(),ciphertext:text('ciphertext').notNull(),version:integer('version').notNull(),createdAt:integer('created_at').notNull(),expiresAt:integer('expires_at').notNull()},table=>[index('negotiation_rooms_expiry').on(table.expiresAt)]);
+export const negotiationLimits=sqliteTable('negotiation_limits',{key:text('key').primaryKey(),count:integer('count').notNull(),expiresAt:integer('expires_at').notNull()},table=>[index('negotiation_limits_expiry').on(table.expiresAt)]);

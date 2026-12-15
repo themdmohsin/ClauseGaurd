@@ -1,4 +1,5 @@
 // Deliberately synthetic provider responses for isolated integration tests.
+import{emptyRentalTerms}from'../../shared/rental/terms.ts';
 export function documentFrom(user:string){
   const tagged=user.match(/<contract_document_[\w-]+>\n([\s\S]*?)\n<\/contract_document_[\w-]+>/)?.[1]??user;
   try{const parsed=JSON.parse(tagged);const pages=parsed.documentPages??parsed.pages;if(Array.isArray(pages))return pages as {number:number;text:string}[];}catch{}
@@ -6,6 +7,7 @@ export function documentFrom(user:string){
 }
 export function providerFixture(system:string,user:string){
   const pages=documentFrom(user),text=pages.map(p=>p.text).join('\n\n');
+  if(system.startsWith('You extract rental-agreement terms')){const t=emptyRentalTerms();t.agreementType={value:'lease',quote:'RESIDENTIAL LEASE',page:1};t.propertyUse={value:'residential',quote:'residential apartment in Bengaluru',page:1};t.city={value:'Bengaluru',quote:'residential apartment in Bengaluru',page:1};t.rent={value:20000,quote:'Monthly rent is INR 20,000.',page:1};t.rentPeriod={value:'monthly',quote:'Monthly rent is INR 20,000.',page:1};t.deposit={value:200000,quote:'This deposit quote was fabricated by the test provider.',page:1};return t;}
   const clause=(n:number)=>{const a=text.search(new RegExp('\\b'+n+'\\.\\s'));if(a<0)return text.slice(0,120);const rest=text.slice(a),end=rest.slice(3).search(/\b\d\.\s/);return (end<0?rest:rest.slice(0,end+3)).trim();};
   const quote=(value:unknown,source:string)=>({value,quote:source});
   const modern=text.includes('Brightline Media');

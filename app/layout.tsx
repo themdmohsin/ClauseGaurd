@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./clauseguard.css";
 import "./tools.css";
 import "./upgrade.css";
+import "./negotiation.css";
 
 export const metadata: Metadata = {
   title: "ClauseGuard — Read between the lines",

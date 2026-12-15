@@ -1,6 +1,6 @@
 # ClauseGuard
 
-An agreement review website with PDF/TXT upload, free browser OCR for English scans, contextual Claude review, source quotations, conversational questions, clause revision proposals, and full proposed agreement export. Clearly labelled examples work without an API key.
+An agreement review website with PDF/TXT upload, free browser OCR for English scans, contextual Claude review, source quotations, conversational questions, clause revision proposals, Bengaluru residential rental screening and two-party negotiation. Negotiation can start without an AI review; people agree the wording and code assembles the agreed draft. Clearly labelled review examples work without an API key.
 
 ## Stack
 
@@ -12,7 +12,7 @@ Use Node 22.13+ (Node 24 recommended).
 
 ```powershell
 npm install
-Copy-Item .env.example .dev.vars
+if (-not (Test-Path .dev.vars)) { Copy-Item .env.example .dev.vars }
 ```
 
 Open `.dev.vars` in your editor and set `ANTHROPIC_API_KEY` to your key. The file is ignored by Git. Do not paste a key into the browser, source files, or chat. `ANTHROPIC_MODEL` defaults to `claude-sonnet-4-6`; choose a supported structured-output model available to your account if needed.
@@ -54,7 +54,7 @@ The full extracted text is sent in each review pass (one, three or five requests
 - 5 MB files, 30 pages, 60,000 extracted characters; 100-character minimum.
 - Text-based PDFs, UTF-8 TXT, and English scanned PDFs. At most 10 OCR pages within the 30-page document limit. Image-containing or sparse pages use OCR when enabled; unreadable/blank or password-protected PDFs are rejected with no silent omissions. Handwriting, complex tables and reliable visual layout interpretation remain limitations.
 - Extracted text may differ from the PDF layout; users should compare it to the original.
-- No document database, agreement browser persistence, or agreement content logging. Documents, chats, suggestions and drafts stay in React memory until reload or a new review. OCR may cache only its language resources locally. Exported files are saved on the user's device.
+- Normal review has no document database, agreement browser persistence, or agreement content logging. Documents, chats, suggestions and drafts stay in React memory until reload or a new review. Opt-in negotiation separately stores encrypted shared agreement text and its shared negotiation history in D1; private analysis, attention levels, chat and calculations are excluded. OCR may cache only its language resources locally. Exported files are saved on the user's device.
 - Agreement text and selected context are sent to Anthropic on analysis, chat and revision requests after consent. Chat includes recent conversation context; revisions include selected findings and drafting preferences. Anthropic's API terms and retention policies apply; no claim of zero third-party retention is made.
 - The API includes best-effort, in-memory per-isolate limits of 10 attempts/hour and one concurrent request per identity. These reset on worker restart and are **not a global spending cap**. Before public access, add durable distributed rate limiting, authentication enforcement, abuse protection, and an API account spending cap.
 - This is informational assistance, not legal advice or a guarantee that every risk is identified. Model output can be wrong. No enforceability assessment or legal research is performed.
@@ -112,6 +112,16 @@ npm run eval:report
 
 `/dev/integrity-test` checks the six generated fictional samples locally and offers a results download. `/evaluation` reads `public/eval-results.json`; without genuine saved results it displays an empty state. Follow [eval/README.md](eval/README.md) to install the CUAD data and run the optional paid benchmark. Explicit `--yes` is required for API scripts; `--dry-run` always prevents API calls. Dataset/cache and local credentials are ignored by Git.
 
-The shared default model remains `claude-sonnet-4-6`. Multi-pass runs send the document 3 or 5 times and incur corresponding provider usage. Per-worker analysis limits permit up to 5 concurrent passes and 30 attempts/hour; chat, terms and drafting share a separate best-effort budget. These are not durable distributed quotas. There is no persistent document history or new authentication system in this upgrade.
+The shared default model remains `claude-sonnet-4-6`. Multi-pass runs send the document 3 or 5 times and incur corresponding provider usage. Per-worker analysis limits permit up to 5 concurrent passes and 30 attempts/hour; chat, terms and drafting share a separate best-effort budget. These are not durable distributed quotas. Normal review has no persistent document history. Optional negotiation has its own encrypted shared history and two capability links; no user-account system is added.
 
 `npm run test:api` runs the real API handlers against an in-process stub provider, with real network disabled, plus server-render checks for saved evaluation results. These integration tests do not establish live Claude availability or model accuracy. The development-only loader and synthetic provider live in tests/support and are not imported by the application.
+
+## Bengaluru rental screening and two-party negotiation
+
+Open `/rental-check` for standalone rental extraction/manual review and deterministic rules; the same check is available after normal analysis. Scope is residential Bengaluru leases and leave-and-licence agreements; otherwise no rules are applied. All supplied seeds remain visibly **Unverified** pending human review. Lease-specific rules become Needs check for licences. The Model Tenancy Act deposit proposal is not applied as Karnataka law. The single registry is `shared/rental/rules.ts`. No model decides a legal-rule label.
+
+Open `/negotiate` to upload/paste an agreement and start without an AI review, or start from balanced wording suggestions in Review changes. Opt-in D1 rooms use AES-GCM encrypted text, separate hashed capability tokens, role-specific links in URL fragments, optimistic concurrency, persistent rate limits, 30-day access expiry and creator deletion. Both parties may propose, counter, accept, reject and comment. Countering resets acceptance. Only both accepting identical wording can mark it agreed; both must then confirm the resolved draft. Code replaces exact anchored spans. Rejected clauses retain original text. The result is labelled **Agreed draft, not signed**, with text download and print. Link possession does not verify identity.
+
+Each proposal/counter has a shared reviewed-input law snapshot. Updated extraction is optional: the parties can correct candidate values manually without Claude. A known Bengaluru residential scope cannot silently be disabled by the other party. Private AI findings, attention levels, chat, notes and calculations never enter the room schema or recipient response.
+
+See [setup and retention](docs/NEGOTIATION_SETUP.md), [implementation plan](docs/RENTAL_NEGOTIATION_PLAN.md) and [acceptance evidence](docs/RENTAL_NEGOTIATION_ACCEPTANCE.md). Run `npm run negotiation:setup`, build and apply the D1 migration once before starting local negotiation. Preserve encryption keys. Hosted use needs owner/editor access, server secrets, D1 migration and a daily cleanup job. Links expire at 30 days even without that job; idle stored rows are otherwise purged on subsequent traffic. The protected cleanup endpoint is `/api/negotiations/cleanup`.

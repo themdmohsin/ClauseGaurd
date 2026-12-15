@@ -2,14 +2,14 @@
 import{test}from'node:test';import assert from'node:assert/strict';import{readFile}from'node:fs/promises';
 import{providerFixture}from'./support/provider-fixture.ts';import{combineAnalysisPasses}from'../lib/analysis-passes.ts';import{composeDraft}from'../lib/collaboration.ts';import{resultSchema,requestSchema}from'../lib/analysis.ts';import{cancellationOutcome,latePayment,liabilityExposure}from'../shared/terms.ts';
 import{providerStream}from'./support/provider-stream.ts';
-const calls:{system:string;user:string;temperature:number|undefined}[]=[];
+const calls:{system:string;user:string;temperature:number|undefined;structured:boolean}[]=[];
 let truncated=false;
 globalThis.fetch=async(input,init)=>{
   const url=input instanceof Request?input.url:String(input);if(url!=='https://api.anthropic.com/v1/messages')throw new Error('Real network is disabled in this integration suite.');
   const body=JSON.parse(input instanceof Request?await input.clone().text():String(init?.body));
   // Match the live provider: unsupported sampling options must never escape.
   if(Object.hasOwn(body,'temperature'))return Response.json({type:'error',error:{type:'invalid_request_error',message:'temperature: Extra inputs are not permitted'}},{status:400});
-  calls.push({system:body.system,user:body.messages[0].content,temperature:body.temperature});
+  calls.push({system:body.system,user:body.messages[0].content,temperature:body.temperature,structured:!!body.output_config});
   assert.equal(body.stream,true);
   return providerStream(providerFixture(body.system,body.messages[0].content),truncated);
 };
@@ -17,6 +17,8 @@ const analyze=(await import('../app/api/analyze/route.ts')).POST;
 const terms=(await import('../app/api/extract_terms/route.ts')).POST;
 const chat=(await import('../app/api/chat/route.ts')).POST;
 const revise=(await import('../app/api/revise/route.ts')).POST;
+const rental=(await import('../app/api/rental/extract/route.ts')).POST;
+const rentalCheck=(await import('../app/api/rental/check/route.ts')).POST;
 const spec=await readFile('docs/UPGRADE_SPEC.md','utf8');const text=spec.slice(spec.indexOf('## Phase 7:')).match(/```\r?\n([\s\S]*?)```/)![1].trim();
 const agreement=requestSchema.parse({pages:[{number:1,text}],documentName:'Fictional test',agreementType:'Freelance',jurisdiction:'India',perspective:'Freelancer',consent:true});
 const request=(path:string,body:unknown,origin='http://fixture.invalid')=>new Request('http://fixture.invalid'+path,{method:'POST',headers:{'Content-Type':'application/json',Origin:origin},body:JSON.stringify(body)});
@@ -47,4 +49,14 @@ test('an interrupted provider stream never returns a partial verified report and
   try{const r=await analyze(request('/api/analyze',agreement));assert.equal(r.status,502);assert.equal((await r.json() as {report?:unknown}).report,undefined);}
   finally{truncated=false;}
   assert.equal((await analyze(request('/api/analyze',agreement))).status,200);
+});
+test('rental extraction validates the complete nullable JSON shape without provider grammar limits and rejects invented source quotes',async()=>{
+ const r=await rental(request('/api/rental/extract',{...agreement,agreementType:'Rental',pages:[{number:1,text:'RESIDENTIAL LEASE. The property is a residential apartment in Bengaluru. Monthly rent is INR 20,000. Deposit is INR 2,00,000 and the term is eighteen months.'}]}));assert.equal(r.status,200);
+ const data=await r.json()as {terms:{city:{value:string};deposit:{value:null};rent:{value:number}};unverifiedFields:string[]};assert.equal(data.terms.city.value,'Bengaluru');assert.equal(data.terms.rent.value,20000);assert.equal(data.terms.deposit.value,null);assert.ok(data.unverifiedFields.includes('deposit'));assert.equal(calls.at(-1)?.structured,false);assert.match(calls.at(-1)!.system,/untrusted/);
+});
+test('rental rule route makes no model call and rejects oversized bodies and client-supplied findings',async()=>{
+ const{emptyRentalTerms}=await import('../shared/rental/terms.ts');const start=calls.length;
+ const r=await rentalCheck(request('/api/rental/check',emptyRentalTerms()));assert.equal(r.status,200);assert.equal((await r.json()as {message:string}).message,'No rules available for this agreement');
+ assert.equal((await rentalCheck(request('/api/rental/check',{...emptyRentalTerms(),findings:[]}))).status,400);
+ assert.equal((await rentalCheck(new Request('http://fixture.invalid/api/rental/check',{method:'POST',headers:{'Content-Type':'application/json'},body:' '.repeat(300001)}))).status,413);assert.equal(calls.length,start);
 });

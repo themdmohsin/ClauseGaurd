@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     const client = new Anthropic({ apiKey, timeout: AI_SERVER_TIMEOUT_MS, maxRetries: 0 });
     const prompt=buildAnalysisRequest({documentText:parsed.data.pages.map(p=>p.text).join("\n\n"),pages:parsed.data.pages,integrity:parsed.data.integrity,context:{agreementType:parsed.data.agreementType,jurisdiction:parsed.data.jurisdiction||"Not specified",perspective:parsed.data.perspective}});
     // Current Messages API rejects temperature; use provider sampling defaults.
-    const message = await completeMessage(client,{ model, max_tokens: 10000, system: prompt.system,
+    const message = await completeMessage(client,{ model, max_tokens: 10000, system: prompt.system+'\nThe normal AI review must describe contractual wording and practical concerns only. Do not cite statutes, invent statutory thresholds, declare a legal violation or claim enforceability. The separate Bengaluru screening applies its explicitly sourced rules in code; this model does not perform that legal check.',
       messages: [{ role: "user", content: prompt.user }],
       output_config: { format: zodOutputFormat(modelReportSchema) },
     },{signal:request.signal});
