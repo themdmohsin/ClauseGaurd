@@ -1,6 +1,13 @@
 # ClauseGuard
 
-An agreement review website with PDF/TXT upload, free browser OCR for English scans, contextual Claude review, source quotations, conversational questions, clause revision proposals, Bengaluru residential rental screening and two-party negotiation. Negotiation can start without an AI review; people agree the wording and code assembles the agreed draft. Clearly labelled review examples work without an API key.
+ClauseGuard helps tenants and other agreement reviewers trace a concern back to the wording that raised it. Upload a PDF or text file, inspect quoted clauses, and propose language both parties can review.
+
+| What you want to do | Where to start |
+| --- | --- |
+| Explore a sample agreement | Open a labelled review example. Examples work without an API key. |
+| Review your own document | Upload text or a PDF. Use browser OCR for an English scan, then inspect the quotations alongside the analysis. |
+| Check a Bengaluru residential rental | Use the rental screening workflow for the agreement. |
+| Agree on revised wording | Start a two-party negotiation and assemble a draft from the clauses both parties accept. |
 
 ## Stack
 
@@ -125,3 +132,9 @@ Open `/negotiate` to upload/paste an agreement and start without an AI review, o
 Each proposal/counter has a shared reviewed-input law snapshot. Updated extraction is optional: the parties can correct candidate values manually without Claude. A known Bengaluru residential scope cannot silently be disabled by the other party. Private AI findings, attention levels, chat, notes and calculations never enter the room schema or recipient response.
 
 See [setup and retention](docs/NEGOTIATION_SETUP.md), [implementation plan](docs/RENTAL_NEGOTIATION_PLAN.md) and [acceptance evidence](docs/RENTAL_NEGOTIATION_ACCEPTANCE.md). Run `npm run negotiation:setup`, build and apply the D1 migration once before starting local negotiation. Preserve encryption keys. Hosted use needs owner/editor access, server secrets, D1 migration and a daily cleanup job. Links expire at 30 days even without that job; idle stored rows are otherwise purged on subsequent traffic. The protected cleanup endpoint is `/api/negotiations/cleanup`.
+
+## Repository references
+
+- [app/agreement-entry.tsx](app/agreement-entry.tsx)
+- [app/api/analyze/route.ts](app/api/analyze/route.ts)
+- [CHANGES.md](CHANGES.md)
